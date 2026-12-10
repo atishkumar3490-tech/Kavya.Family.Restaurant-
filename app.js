@@ -291,6 +291,8 @@ async function initFirebase() {
         } catch (e) { console.error("Settings listener error:", e); }
         // Resume live reservation status if one is pending
         try { watchReservation(); } catch (e) {}
+        // Clear finished / old orders from the live banner and credit coins once Delivered
+        try { watchActiveOrderSilently(); } catch (e) {}
     } catch (e) {
         console.error("Firebase Engine Error:", e);
     }
@@ -302,7 +304,8 @@ class AuthManager {
     constructor() {
         this.user = localStorage.getItem('kavya_user_name') || null;
         this.phone = localStorage.getItem('kavya_user_phone') || null;
-        this.coins = parseInt(localStorage.getItem('kavya_coins') || 50);
+        const savedCoins = parseInt(localStorage.getItem('kavya_coins'), 10);
+        this.coins = Number.isFinite(savedCoins) && savedCoins >= 0 ? savedCoins : 50;
         this.profilePic = localStorage.getItem('kavya_profile_pic') || "https://ui-avatars.com/api/?name=VIP&background=d4af37&color=000";
     }
 
@@ -354,7 +357,9 @@ class AuthManager {
 // 🛒 ADVANCED CART ENGINE
 class CartEngine {
     constructor() {
-        this.items = JSON.parse(localStorage.getItem('kavya_cart') || '[]');
+        try { this.items = JSON.parse(localStorage.getItem('kavya_cart') || '[]'); } catch (e) { this.items = []; }
+        if (!Array.isArray(this.items)) this.items = [];
+        this.revalidate();
         this.address = localStorage.getItem('kavya_address') || "";
         this.gpsLink = localStorage.getItem('kavya_gps') || "";
     }
@@ -388,21 +393,27 @@ class CartEngine {
         } catch(e) { console.error("Update Qty Error:", e); }
     }
 
-    getTotals() {
-        let subtotal = this.items.reduce((sum, i) => sum + (i.price * i.quantity), 0);
-        
-        // GST and Delivery Logic (rates come from Admin Settings, with the old values as fallback)
-        let gst = Math.floor(subtotal * gstRate());
+    // Re-prices the saved cart from the live menu, so an old Half/Full price (or a removed dish) never reaches the bill
+    revalidate() {
+        if (typeof menuItems === 'undefined') return;
+        const fixed = [];
+        this.items.forEach(i => {
+            const m = menuItems.find(x => x.id === i.id);
+            const qty = Math.floor(Number(i.quantity));
+            if (!m || !(qty > 0)) return;
+            const v = (m.variants || []).find(x => x.size === i.variant);
+            if (!v && m.variants && m.variants.length) return;     // size no longer exists
+            fixed.push({ ...i, name: m.name, veg: m.veg, quantity: qty, price: v ? v.price : m.price });
+        });
+        this.items = fixed;
+        try { localStorage.setItem('kavya_cart', JSON.stringify(this.items)); } catch (e) {}
+    }
 
-        // 🪑 QR TABLE: no delivery fee when dining in at a table
-        let delivery = TableMode.active ? 0 : (subtotal >= freeDeliveryAbove() ? 0 : deliveryFee());
-        
-        return { 
-            subtotal, 
-            gst, 
-            delivery, 
-            totalBeforeDiscount: subtotal + gst + delivery 
-        };
+    getTotals() {
+        const subtotal = this.items.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.quantity) || 0)), 0);
+        // Same rules as the Admin Panel (KavyaRules in data.js): GST, delivery fee, free delivery from Rs 499
+        const b = KavyaRules.bill({ subtotal, mode: billMode(), store: StoreSettings });
+        return { subtotal, gst: b.gst, delivery: b.delivery, totalBeforeDiscount: b.total };
     }
 
     clearCart() {
@@ -438,6 +449,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Show persistent tracking banner if order is active
     try { showActiveOrderBanner(); } catch(e){}
+    // If the database never answers (offline), still drop an order banner older than 4 hours
+    setTimeout(() => {
+        try { const a = JSON.parse(localStorage.getItem('kavya_active_order') || 'null'); if (a && a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder(); } catch (e) {}
+    }, 10000);
 
     // 🚀 AUTO SLIDER LOGIC (Properly integrated here)
     try {
@@ -527,8 +542,69 @@ window.setCategory = function(id, el) {
     renderMenu();
 };
 
-window.filterMenu = function() { 
-    renderMenu(); 
+// 🔎 SEARCH: looks across ALL categories (not only the selected one), ignores case / extra spaces,
+// matches partial words and common alternate spellings (noodles = chowmein, naan = roti, kabab = kebab ...)
+const SEARCH_ALIASES = [
+    ['noodles', 'noodle', 'chowmein', 'chow mein', 'chaumin'],
+    ['roti', 'naan', 'nan', 'paratha', 'kulcha', 'bread', 'tandoori roti'],
+    ['pulao', 'pulav', 'pilaf', 'pilau'],
+    ['kebab', 'kabab', 'kebap'],
+    ['lollipop', 'lollypop'],
+    ['pakora', 'pakoda', 'pakode', 'pakoray'],
+    ['matar', 'mutter', 'mattar', 'peas'],
+    ['mushroom', 'mashroom', 'mushrum'],
+    ['manchurian', 'manchuria', 'manchow'],
+    ['chilli', 'chili', 'chilly'],
+    ['biryani', 'biriyani', 'briyani', 'biriani'],
+    ['egg', 'anda'],
+    ['dal', 'daal', 'dhal']
+];
+function normSearch(text) {
+    return String(text || '').toLowerCase().replace(/non[\s-]*veg(etarian)?/g, ' nonveg ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function searchHaystack(item) {
+    // name + description only; "Non-Veg" inside a name is not the word "veg" (veg / non-veg are matched through item.veg)
+    return ' ' + normSearch([item.name, item.meta].join(' ')).replace(/\bnonveg\b/g, '') + ' ';
+}
+// Category words are matched exactly as typed (no aliases), so "noodles" does not drag in a whole category
+const SEARCH_CATEGORY_WORDS = { Biryani: 'biryani', Rolls: 'rolls roll', Starters: 'starters starter', Chicken: 'chicken', Kebab: 'kebab', Dal: 'dal', Chinese: 'chinese' };
+function categoryHaystack(item) { return ' ' + (SEARCH_CATEGORY_WORDS[item.category] || '') + ' '; }
+function matchesSearch(item, query) {
+    const q = normSearch(query);
+    if (!q) return true;
+    const hay = searchHaystack(item);
+    return q.split(' ').every(tok => {
+        if (tok === 'nonveg') return item.veg === false;
+        if (tok === 'veg' || tok === 'vegetarian') return item.veg === true;
+        // alternate spellings / related words
+        const variants = [tok];
+        SEARCH_ALIASES.forEach(group => { if (group.some(w => w === tok || (tok.length >= 3 && w.indexOf(tok) === 0))) group.forEach(w => variants.push(w)); });
+        // a typed word matches the START of any word in the dish text ("chick" finds "chicken")
+        return variants.some(v => hay.indexOf(' ' + v) > -1) || categoryHaystack(item).indexOf(' ' + tok) > -1;
+    });
+}
+function currentSearchText() {
+    const el = document.getElementById('main-search');
+    return el ? el.value.trim() : '';
+}
+function paintSearchClear() {
+    const x = document.getElementById('search-clear');
+    if (x) x.classList.toggle('hidden', !currentSearchText());
+}
+window.filterMenu = function() {
+    // while searching, always search the whole menu: move the highlight to "All"
+    if (currentSearchText() && currentCategory !== 'All') {
+        currentCategory = 'All';
+        document.querySelectorAll('.z-cat-item').forEach((b, i) => b.classList.toggle('active', i === 0));
+    }
+    paintSearchClear();
+    renderMenu();
+};
+window.clearSearch = function() {
+    const el = document.getElementById('main-search');
+    if (el) { el.value = ''; el.focus(); }
+    paintSearchClear();
+    renderMenu();
 };
 
 // 🧠 SAFE ACTION HANDLER (Guarantees ADD button won't freeze)
@@ -546,7 +622,7 @@ window.safeAction = function(type, id) {
 function renderMenu(opts) {
     const animate = !(opts && opts.animate === false);
     const searchEl = document.getElementById('main-search');
-    const search = searchEl ? searchEl.value.toLowerCase() : '';
+    const search = searchEl ? searchEl.value : '';
     const container = document.getElementById('menu-items-container');
     if(!container) return;
     
@@ -554,13 +630,14 @@ function renderMenu(opts) {
     container.classList.toggle('z-no-anim', !animate);
     container.innerHTML = '';
 
-    const filtered = menuItems.filter(i => (currentCategory === 'All' || i.category === currentCategory) && i.name.toLowerCase().includes(search));
+    const filtered = menuItems.filter(i => (currentCategory === 'All' || i.category === currentCategory) && matchesSearch(i, search));
     
     if (filtered.length === 0) {
         container.innerHTML = `
             <div style="text-align:center; padding:60px 20px;">
                 <i class="fa-solid fa-utensils" style="font-size:40px; color:#333; margin-bottom:15px;"></i>
-                <h3 style="color:#888;">No dishes found</h3>
+                <h3 style="color:#888;">No dishes found${search.trim() ? ` for “${esc(search.trim())}”` : ''}</h3>
+                ${search.trim() ? `<p style="color:#666; font-size:13px; margin-top:8px;">Try a shorter word like “paneer”, “biryani” or “roll”.</p><button class="z-gold-btn" style="width:auto; padding:12px 26px; margin-top:18px; font-size:14px;" onclick="clearSearch()">Clear search</button>` : ''}
             </div>`;
         return;
     }
@@ -820,6 +897,45 @@ function updateCartBadge() {
     }
 }
 
+// 🧾 BILL STATE (fulfilment mode, coupon and coins). Rules live in KavyaRules (data.js) so the admin panel agrees.
+const BillUI = { mode: 'delivery', coupon: '', useCoins: false };
+function billMode() { return TableMode.active ? 'dine' : BillUI.mode; }
+function currentBill() {
+    const subtotal = Cart.items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);
+    return KavyaRules.bill({ subtotal, mode: billMode(), store: StoreSettings, couponCode: BillUI.coupon, useCoins: BillUI.useCoins, coinBalance: Auth.coins });
+}
+function keepAddressDraft() {
+    const a = document.getElementById('cart-address');
+    if (a) Cart.address = a.value;
+}
+window.setFulfilment = function(mode) {
+    keepAddressDraft();
+    BillUI.mode = mode === 'pickup' ? 'pickup' : 'delivery';
+    renderCartSheet();
+};
+window.toggleCoins = function(el) {
+    keepAddressDraft();
+    BillUI.useCoins = !!(el && el.checked);
+    if (BillUI.useCoins && currentBill().coinDiscount <= 0) {
+        BillUI.useCoins = false;
+        toast("Coins can't be used on this order", "error");
+    }
+    renderCartSheet();
+};
+window.applyCoupon = function() {
+    keepAddressDraft();
+    const input = document.getElementById('coupon-input');
+    const code = input ? input.value : '';
+    const subtotal = Cart.items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);
+    const r = KavyaRules.coupon(code, subtotal);
+    if (!r.ok) { BillUI.coupon = ''; toast(r.message || 'Enter a coupon code', 'error'); renderCartSheet(); return; }
+    BillUI.coupon = r.code;
+    if (BillUI.useCoins) { BillUI.useCoins = false; toast("Coupon applied. Coins can't be used together with a coupon."); }
+    else toast(r.message);
+    renderCartSheet();
+};
+window.removeCoupon = function() { keepAddressDraft(); BillUI.coupon = ''; renderCartSheet(); };
+
 // 🔐 SECURE CHECKOUT RENDERER
 window.renderCartSheet = function() {
     const c = document.getElementById('cart-items-container');
@@ -837,7 +953,8 @@ window.renderCartSheet = function() {
         return;
     }
 
-    const totals = Cart.getTotals();
+    const bill = currentBill();
+    const mode = billMode();
 
     if (StoreSettings.isOpen === false) {
         c.innerHTML += `<div class="z-closed-bar" style="border-radius:12px; margin-bottom:16px;"><i class="fa-solid fa-moon"></i> ${esc(StoreSettings.closedMessage || 'We are closed right now. Ordering is paused.')}</div>`;
@@ -862,7 +979,24 @@ window.renderCartSheet = function() {
             <h4 style="color:#fff; margin-bottom:15px; font-weight:800;">Your Food</h4>
         `;
     } else {
-        c.innerHTML += `
+        const toggle = `
+            <div class="z-mode-toggle">
+                <button class="${mode === 'delivery' ? 'active' : ''}" onclick="setFulfilment('delivery')"><i class="fa-solid fa-motorcycle"></i> Delivery</button>
+                <button class="${mode === 'pickup' ? 'active' : ''}" onclick="setFulfilment('pickup')"><i class="fa-solid fa-bag-shopping"></i> Self-Pickup</button>
+            </div>`;
+        if (mode === 'pickup') {
+            c.innerHTML += `${toggle}
+            <div style="background:rgba(212,175,55,0.08); padding:18px; border-radius:16px; margin-bottom:20px; border:1px dashed var(--z-gold);">
+                <div style="color:#fff; font-weight:900; font-size:15px;"><i class="fa-solid fa-store"></i> Pick up at Kavya Family Restaurant</div>
+                <div style="color:#888; font-size:12px; margin-top:4px;">No delivery fee. We will keep your order ready for pickup.</div>
+            </div>
+            <h4 style="color:#fff; margin-bottom:15px; font-weight:800;">Your Food</h4>
+            `;
+        } else {
+            const minNote = bill.deliveryBlocked
+                ? `<div class="z-note warn">Home delivery needs a minimum food order of ₹${APP_CONFIG.min_delivery_order}. Add ₹${APP_CONFIG.min_delivery_order - bill.subtotal} more, or choose <b>Self-Pickup</b>.</div>`
+                : '';
+            c.innerHTML += `${toggle}${minNote}
             <div style="background:#111; padding:18px; border-radius:16px; margin-bottom:20px; border:1px solid #222;">
                 <label style="color:#888; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
                     Delivery Address 
@@ -870,13 +1004,14 @@ window.renderCartSheet = function() {
                         <i class="fa-solid fa-location-crosshairs"></i> Get GPS
                     </span>
                 </label>
-                <textarea id="cart-address" class="z-input mt-10" rows="2" placeholder="Enter complete address...">${esc(Cart.address)}</textarea>
+                <textarea id="cart-address" class="z-input mt-10" rows="2" placeholder="Enter complete address..." oninput="Cart.address=this.value">${esc(Cart.address)}</textarea>
                 <div id="gps-status-badge" style="font-size:11px; color:var(--z-green); margin-top:5px; font-weight:700; display:${Cart.gpsLink ? 'block' : 'none'};">
                     <i class="fa-solid fa-satellite-dish"></i> GPS Coordinates Locked
                 </div>
             </div>
             <h4 style="color:#fff; margin-bottom:15px; font-weight:800;">Your Food</h4>
-        `;
+            `;
+        }
     }
 
     Cart.items.forEach(i => {
@@ -891,79 +1026,82 @@ window.renderCartSheet = function() {
                 <div style="font-size:16px; color:#fff; font-weight:800; margin-top:6px;">₹${i.price * i.quantity}</div>
             </div>
             <div class="z-qty-box">
-                <button onclick="Cart.updateQty('${i.id}', '${i.variant}', '${i.spice}', -1); renderCartSheet(); updateCartBadge(); renderMenu({animate:false});">-</button>
+                <button onclick="keepAddressDraft(); Cart.updateQty('${i.id}', '${i.variant}', '${i.spice}', -1); renderCartSheet(); updateCartBadge(); renderMenu({animate:false});">-</button>
                 <span style="color:#fff; font-weight:800;">${i.quantity}</span>
-                <button onclick="Cart.updateQty('${i.id}', '${i.variant}', '${i.spice}', 1); renderCartSheet(); updateCartBadge(); renderMenu({animate:false});">+</button>
+                <button onclick="keepAddressDraft(); Cart.updateQty('${i.id}', '${i.variant}', '${i.spice}', 1); renderCartSheet(); updateCartBadge(); renderMenu({animate:false});">+</button>
             </div>
         </div>`;
     });
 
-    // 🪑 QR TABLE: no delivery fee row for dine-in orders
-    const deliveryRow = TableMode.active ? '' : `
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#ccc; margin-bottom:18px;">
+    // Delivery fee row only for home delivery
+    const deliveryRow = mode !== 'delivery' ? '' : `
+            <div style="display:flex; justify-content:space-between; font-size:14px; color:#ccc; margin-bottom:12px;">
                 <span>Delivery Fee</span>
-                <span style="color:${totals.delivery === 0 ? 'var(--z-green)' : '#ccc'}; font-weight:700;">
-                    ${totals.delivery === 0 ? 'FREE' : '₹'+totals.delivery}
+                <span style="color:${bill.delivery === 0 ? 'var(--z-green)' : '#ccc'}; font-weight:700;">
+                    ${bill.delivery === 0 ? 'FREE' : '₹'+bill.delivery}
                 </span>
             </div>`;
+    const freeHint = (mode === 'delivery' && bill.delivery > 0)
+        ? `<div style="font-size:11px; color:#888; margin:-6px 0 12px;">Add ₹${Math.max(0, KavyaRules.freeAbove(StoreSettings) - bill.subtotal)} more for FREE delivery</div>` : '';
 
-    // 🪑 QR TABLE: button labels. Payment methods ('COD' / 'UPI') are unchanged for your admin panel.
-    const cashBtnLabel = TableMode.active ? 'Cash at Table' : 'Cash (COD)';
+    // 🎟️ coupon and 🪙 coins (never together)
+    const couponApplied = bill.couponDiscount > 0;
+    const coinCap = KavyaRules.coinLimit(bill.subtotal);
+    let coinNote = `Redeem Coins (Bal: ${Auth.coins}) · up to ₹${coinCap}`;
+    let coinDisabled = false;
+    if (couponApplied) { coinNote = "Coins can't be combined with a coupon"; coinDisabled = true; }
+    else if (coinCap === 0) { coinNote = `Coins can be used on food orders of ₹${APP_CONFIG.coin_redeem_min_subtotal}+`; coinDisabled = true; }
+    else if (Auth.coins <= 0) { coinNote = 'No coins to redeem yet'; coinDisabled = true; }
+    const couponRaw = KavyaRules.coupon(BillUI.coupon, bill.subtotal);
+    const couponMsg = BillUI.coupon && !couponRaw.ok ? `<div class="z-coupon-msg bad">${esc(couponRaw.message)}</div>` : (couponApplied ? `<div class="z-coupon-msg ok">${esc(bill.couponMessage)}</div>` : '');
+
+    const cashBtnLabel = TableMode.active ? 'Cash at Table' : (mode === 'pickup' ? 'Pay at Pickup' : 'Cash (COD)');
     const mainBtnLabel = TableMode.active
         ? `Order for Table: ${esc(TableMode.number)}<div style="font-size:11px; font-weight:700; opacity:0.9; margin-top:2px;">Pay via UPI <i class="fa-solid fa-bolt"></i></div>`
         : `Pay via UPI <i class="fa-solid fa-bolt" style="margin-left:5px;"></i>`;
+    const blockedStyle = bill.deliveryBlocked ? ' opacity:.45;' : '';
 
     c.innerHTML += `
         <div style="background:#111; padding:20px; border-radius:16px; margin-top:25px; border:1px solid #222;">
             <div style="display:flex; justify-content:space-between; font-size:14px; color:#ccc; margin-bottom:12px;">
-                <span>Item Total</span><span>₹${totals.subtotal}</span>
+                <span>Item Total</span><span>₹${bill.subtotal}</span>
             </div>
-            <div style="display:flex; justify-content:space-between; font-size:14px; color:#ccc; margin-bottom:${TableMode.active ? '18px' : '12px'};">
-                <span>Govt. Taxes (GST)</span><span>₹${totals.gst}</span>
+            <div style="display:flex; justify-content:space-between; font-size:14px; color:#ccc; margin-bottom:12px;">
+                <span>Govt. Taxes (GST)</span><span>₹${bill.gst}</span>
             </div>
-            ${deliveryRow}
+            ${deliveryRow}${freeHint}
+            ${couponApplied ? `<div style="display:flex; justify-content:space-between; font-size:14px; color:var(--z-green); margin-bottom:12px; font-weight:800;"><span>Coupon ${esc(bill.couponCode)}</span><span>-₹${bill.couponDiscount}</span></div>` : ''}
+            ${bill.coinDiscount > 0 ? `<div style="display:flex; justify-content:space-between; font-size:14px; color:var(--z-green); margin-bottom:12px; font-weight:800;"><span>Kavya Coins</span><span>-₹${bill.coinDiscount}</span></div>` : ''}
+
+            <div class="z-coupon-row">
+                <input id="coupon-input" class="z-input" placeholder="Coupon code" value="${esc(BillUI.coupon)}" ${bill.coinDiscount > 0 ? 'disabled' : ''} autocomplete="off" autocapitalize="characters">
+                ${couponApplied
+                    ? `<button type="button" onclick="removeCoupon()">Remove</button>`
+                    : `<button type="button" onclick="applyCoupon()" ${bill.coinDiscount > 0 ? 'disabled' : ''}>Apply</button>`}
+            </div>
+            ${couponMsg}
             
-            <div style="background: rgba(212,175,55,0.08); border: 1px dashed var(--z-gold); padding: 14px; border-radius: 12px; display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+            <div style="background: rgba(212,175,55,0.08); border: 1px dashed var(--z-gold); padding: 14px; border-radius: 12px; display:flex; justify-content:space-between; align-items:center; margin:14px 0 18px; ${coinDisabled ? 'opacity:.6;' : ''}">
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <input type="checkbox" id="coins-check" onchange="calculateFinalBill()" style="width:18px; height:18px; accent-color: var(--z-gold);">
-                    <label style="font-size:13px; color:var(--z-gold); font-weight:700;">Redeem Coins (Bal: ${Auth.coins})</label>
+                    <input type="checkbox" id="coins-check" onchange="toggleCoins(this)" ${BillUI.useCoins && bill.coinDiscount > 0 ? 'checked' : ''} ${coinDisabled ? 'disabled' : ''} style="width:18px; height:18px; accent-color: var(--z-gold);">
+                    <label for="coins-check" style="font-size:13px; color:var(--z-gold); font-weight:700;">${esc(coinNote)}</label>
                 </div>
-                <span id="coin-discount" class="hidden" style="color:var(--z-green); font-size:14px; font-weight:900;">-₹0</span>
             </div>
             
             <div style="display:flex; justify-content:space-between; color:#fff; font-size:20px; font-weight:900; border-top:1px dashed #444; padding-top:18px;">
                 <span>Grand Total</span>
-                <span style="color:var(--z-neon);">₹<span id="bill-total">${totals.totalBeforeDiscount}</span></span>
+                <span style="color:var(--z-neon);">₹<span id="bill-total">${bill.total}</span></span>
             </div>
         </div>
         
-        <div style="display:flex; gap:12px; margin-top:30px;">
+        <div style="display:flex; gap:12px; margin-top:30px;${blockedStyle}">
             <button style="flex:1; background:#222; color:#fff; border:1px solid #444; padding:16px; border-radius:14px; font-weight:800;" onclick="placeOrder('COD')">${cashBtnLabel}</button>
             <button style="flex:1.5; background:var(--z-red); color:#fff; border:none; padding:16px; border-radius:14px; font-weight:900; box-shadow:0 6px 15px rgba(226,55,68,0.4);" onclick="placeOrder('UPI')">${mainBtnLabel}</button>
         </div>`;
 };
 
-window.calculateFinalBill = function() {
-    const totals = Cart.getTotals();
-    let disc = 0;
-    const checkEl = document.getElementById('coins-check');
-    const discEl = document.getElementById('coin-discount');
-    
-    if (checkEl && checkEl.checked) {
-        disc = Math.min(Auth.coins, Math.floor(totals.subtotal * 0.10));
-        if (disc > 0) { 
-            discEl.innerText = `-₹${disc}`; 
-            discEl.classList.remove('hidden'); 
-        } else { 
-            checkEl.checked = false; 
-            if(typeof UI !== 'undefined' && UI.showToast) UI.showToast("Not enough coins to redeem", "error"); 
-        }
-    } else if(discEl) { 
-        discEl.classList.add('hidden'); 
-    }
-    
-    document.getElementById('bill-total').innerText = totals.totalBeforeDiscount - disc;
-};
+// kept for older callers: re-draws the bill after coins / coupon changes
+window.calculateFinalBill = function() { renderCartSheet(); };
 
 // 📍 REAL GPS TRACKING LOGIC
 window.requestHighAccuracyGPS = function() {
@@ -1031,44 +1169,51 @@ window.placeOrder = async function(method) {
         renderCartSheet();
         return;
     }
+    if (!Cart.items.length) { toast("Your cart is empty.", "error"); return; }
 
-    // 🪑 QR TABLE: dine-in orders don't need a delivery address
+    // 🚚 Home delivery minimum (Self-Pickup and Dine-in have no minimum)
+    const bill = currentBill();
+    if (bill.deliveryBlocked) {
+        toast(`Home delivery needs a minimum food order of ₹${APP_CONFIG.min_delivery_order}. Add more items or choose Self-Pickup.`, "error");
+        return;
+    }
+
+    const mode = billMode();                 // 'dine' | 'pickup' | 'delivery'
+
+    // 🪑 QR TABLE / Pickup: no delivery address needed
     const addEl = document.getElementById('cart-address');
-    const add = TableMode.active
+    const add = mode === 'dine'
         ? `Dine-in: Table ${TableMode.number}`
-        : (addEl ? addEl.value : '');
+        : mode === 'pickup' ? 'Self-Pickup at restaurant'
+        : (addEl ? addEl.value : (Cart.address || ''));
     
-    if (!TableMode.active && add.trim() === "") {
-        if(typeof UI !== 'undefined' && UI.showToast) {
-            UI.showToast("Delivery Address is mandatory!", "error");
-        }
+    if (mode === 'delivery' && add.trim() === "") {
+        toast("Delivery Address is mandatory!", "error");
         return;
     }
 
     placingOrder = true;
     try {
     // Only save a delivery address for real delivery orders
-    if (!TableMode.active) {
+    if (mode === 'delivery') {
         Cart.address = add;
         localStorage.setItem('kavya_address', add);
     }
-    
-    const totals = Cart.getTotals();
-    let finalTotal = totals.totalBeforeDiscount;
-    let coinsUsed = 0;
 
-    if (document.getElementById('coins-check') && document.getElementById('coins-check').checked) {
-        coinsUsed = Math.min(Auth.coins, Math.floor(totals.subtotal * 0.10));
-        Auth.deductCoins(coinsUsed);
-        finalTotal -= coinsUsed;
-    }
+    const finalTotal = bill.total;
+    const coinsUsed = bill.coinDiscount;
     
     const orderId = 'ORD' + Math.floor(Math.random() * 900000 + 100000);
 
-    // 🪑 QR TABLE: these two fields are what the Admin Panel reads
-    //   Table QR scanned  -> orderType: 'Dine-in',  tableNumber: 5 (number)
-    //   No table in URL   -> orderType: 'Delivery', tableNumber: null
-    const orderType = TableMode.active ? 'Dine-in' : 'Delivery';
+    // 🔐 4-digit delivery PIN (customer shows it to the rider; the admin panel asks for it)
+    const otpBuf = new Uint32Array(1);
+    (window.crypto || window.msCrypto).getRandomValues(otpBuf);
+    const deliveryOtp = String(1000 + (otpBuf[0] % 9000));
+
+    // 🪑 Table QR scanned  -> orderType: 'Dine-in',  tableNumber: 5 (number)
+    //    Self-Pickup       -> orderType: 'Pickup',   tableNumber: null
+    //    No table in URL   -> orderType: 'Delivery', tableNumber: null
+    const orderType = mode === 'dine' ? 'Dine-in' : mode === 'pickup' ? 'Pickup' : 'Delivery';
     const tableNumber = TableMode.dbValue();
 
     // Snapshot of the cart items (the cart is cleared below, after the save)
@@ -1082,16 +1227,6 @@ window.placeOrder = async function(method) {
     } catch (e) { console.error("Order ref error:", e); }
     const docId = orderRef ? orderRef.id : null;
 
-    // 🔥 SAVE ACTIVE ORDER TO LOCALSTORAGE FOR PERSISTENT BANNER
-    localStorage.setItem('kavya_active_order', JSON.stringify({
-        id: orderId, 
-        docId: docId,
-        amount: finalTotal, 
-        method: method,
-        orderType: orderType,
-        tableNumber: tableNumber
-    }));
-
     const payload = {
         orderId: orderId,
         customer: Auth.user, 
@@ -1099,37 +1234,59 @@ window.placeOrder = async function(method) {
         items: orderItems, 
         totalAmount: finalTotal, 
         paymentMethod: method,
-        orderType: orderType,                 // 🪑 'Dine-in' or 'Delivery'
-        tableNumber: tableNumber,             // 🪑 e.g. 5 (null for delivery)
+        orderType: orderType,                 // 'Dine-in', 'Pickup' or 'Delivery'
+        tableNumber: tableNumber,             // e.g. 5 (null for delivery / pickup)
         address: add, 
-        gpsLink: TableMode.active ? 'Not Applicable (Dine-in)' : (Cart.gpsLink || 'Not Provided'),
+        gpsLink: mode === 'dine' ? 'Not Applicable (Dine-in)' : mode === 'pickup' ? 'Not Applicable (Pickup)' : (Cart.gpsLink || 'Not Provided'),
         coinsRedeemed: coinsUsed,
+        deliveryOtp: deliveryOtp,
         status: 'Preparing', 
         timestamp: window.fbServerTimestamp ? window.fbServerTimestamp() : null
     };
+    if (bill.couponDiscount > 0) { payload.couponCode = bill.couponCode; payload.couponDiscount = bill.couponDiscount; }
 
-    // 🔥 Send to Firebase Database FIRST (before the UPI app opens),
-    // so the Admin Panel always receives the order, even if the page gets unloaded.
+    // 🔥 Send to Firebase Database FIRST (before the UPI app opens).
+    // If it cannot be saved, the order is NOT shown as placed, the cart and coins stay untouched.
     try {
         if (orderRef && window.fbSetDoc) {
             await window.fbSetDoc(orderRef, payload);
         } else if (window.db && window.fbAddDoc) {
-            await window.fbAddDoc(window.fbCollection(window.db, "orders"), payload);
+            const ref = await window.fbAddDoc(window.fbCollection(window.db, "orders"), payload);
+            if (ref && ref.id) { orderRef = ref; }
+        } else {
+            throw new Error('Database not ready');
         }
     } catch(e) {
-        console.error("Order Sync Failed, processing locally:", e);
+        console.error("Order could not be saved:", e);
+        toast("Could not place your order. Please check your internet and try again.", "error");
+        return;
     }
+    const savedDocId = docId || (orderRef && orderRef.id) || null;
+
+    // ✅ Saved: now it is safe to use the coins and clear the cart
+    if (coinsUsed > 0) Auth.deductCoins(coinsUsed);
+    BillUI.coupon = ''; BillUI.useCoins = false;
+
+    // 🔥 SAVE ACTIVE ORDER TO LOCALSTORAGE FOR PERSISTENT BANNER
+    localStorage.setItem('kavya_active_order', JSON.stringify({
+        id: orderId, 
+        docId: savedDocId,
+        amount: finalTotal, 
+        method: method,
+        orderType: orderType,
+        tableNumber: tableNumber,
+        placedAt: Date.now()
+    }));
 
     Cart.clearCart();
-    const earned = Math.floor(Math.random() * 50) + 10;
-    Auth.earnCoins(earned);
+    setupTopHeader();
     
     closePage('cart-page'); 
     updateCartBadge(); 
     renderMenu({ animate: false });
     
     showActiveOrderBanner();
-    launchLiveTracking(orderId, docId);
+    launchLiveTracking(orderId, savedDocId);
 
     // ⚡ DIRECT UPI DEEP LINKING (runs last, after the order is safely saved)
     if (method === 'UPI') {
@@ -1154,8 +1311,70 @@ function clearActiveOrder() {
     document.body.classList.remove('has-minicart');
 }
 
+// 🪙 Coins are credited only when the order reaches Delivered (3% of the food value), once per order.
+// If the restaurant cancels, coins the customer redeemed are given back (once).
+const STALE_ORDER_MS = 4 * 60 * 60 * 1000;   // 4 hours
+function onceFor(key, id) {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+    if (!Array.isArray(list)) list = [];
+    if (list.indexOf(id) > -1) return false;
+    list.push(id);
+    try { localStorage.setItem(key, JSON.stringify(list.slice(-60))); } catch (e) {}
+    return true;
+}
+function handleOrderUpdate(order, docId) {
+    if (!order) return;
+    const key = docId || order.orderId;
+    let active = null;
+    try { active = JSON.parse(localStorage.getItem('kavya_active_order') || 'null'); } catch (e) {}
+
+    if (order.status === 'Delivered' && key && onceFor('kavya_coins_credited', key)) {
+        const items = Array.isArray(order.items) ? order.items : [];
+        const food = items.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0) - (Number(order.couponDiscount) || 0);
+        const earned = KavyaRules.coinsEarned(food);
+        if (earned > 0) {
+            Auth.earnCoins(earned);
+            setupTopHeader();
+            const el = document.getElementById('earned-coins');
+            if (el) { el.innerText = earned; openPopup('coin-celebration'); }
+        }
+    }
+    if (order.status === 'Cancelled' && key && onceFor('kavya_coins_refunded', key)) {
+        const back = Number(order.coinsRedeemed) || 0;
+        if (back > 0) { Auth.earnCoins(back); setupTopHeader(); toast(`${back} Kavya Coins returned to your wallet`); }
+    }
+
+    // Finished or old orders must never stay in the live banner
+    const done = order.status === 'Delivered' || order.status === 'Cancelled';
+    const placedAt = (active && active.placedAt) || (order.timestamp && order.timestamp.toMillis ? order.timestamp.toMillis() : 0);
+    const stale = placedAt && (Date.now() - placedAt > STALE_ORDER_MS);
+    if (active && (done || stale) && (!active.docId || active.docId === docId || active.id === order.orderId)) {
+        clearActiveOrder();
+        if (silentUnsub) { try { silentUnsub(); } catch (e) {} silentUnsub = null; }
+    }
+}
+let silentUnsub = null;
+function watchActiveOrderSilently() {
+    let a = null;
+    try { a = JSON.parse(localStorage.getItem('kavya_active_order') || 'null'); } catch (e) {}
+    if (!a) return;
+    if (!a.docId || !window.db || !window.fbDoc || !window.fbOnSnapshot) {
+        if (a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder();
+        return;
+    }
+    if (silentUnsub) { try { silentUnsub(); } catch (e) {} }
+    silentUnsub = window.fbOnSnapshot(window.fbDoc(window.db, 'orders', a.docId), (snap) => {
+        if (snap.exists()) handleOrderUpdate(snap.data(), a.docId);
+        else if (a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder();
+    }, () => {
+        if (a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder();
+    });
+}
+
 function trackingHTML(order) {
     const dine = (order.orderType === 'Dine-in') || (order.tableNumber !== null && order.tableNumber !== undefined);
+    const pickup = order.orderType === 'Pickup';
     const status = order.status;
     const cancelled = status === 'Cancelled';
     const delivered = status === 'Delivered';
@@ -1177,22 +1396,22 @@ function trackingHTML(order) {
     const hasTable = order.tableNumber !== null && order.tableNumber !== undefined;
     const tableHeaderTxt = hasTable ? ` • Table ${esc(order.tableNumber)}` : '';
 
-    const thirdLabel = dine ? 'Ready to Serve' : 'On the Way';
+    const thirdLabel = dine ? 'Ready to Serve' : pickup ? 'Ready for Pickup' : 'On the Way';
     const statusText = cancelled ? 'Cancelled'
-        : delivered ? (dine ? 'Served' : 'Delivered')
-        : out ? (dine ? 'Ready to Serve' : 'Out for Delivery')
+        : delivered ? (dine ? 'Served' : pickup ? 'Picked Up' : 'Delivered')
+        : out ? (dine ? 'Ready to Serve' : pickup ? 'Ready for Pickup' : 'Out for Delivery')
         : status;
     const title = cancelled ? 'Order Cancelled'
-        : delivered ? (dine ? 'Order Served! 🎉' : 'Order Delivered! 🎉')
+        : delivered ? (dine ? 'Order Served! 🎉' : pickup ? 'Order Picked Up! 🎉' : 'Order Delivered! 🎉')
         : 'Track Your Order';
     const sub = cancelled ? esc(order.cancelReason || 'The restaurant could not accept this order.')
-        : delivered ? (dine ? 'Enjoy your meal!' : 'Enjoy your delicious meal!')
+        : delivered ? ((dine || pickup) ? 'Enjoy your meal!' : 'Enjoy your delicious meal!')
         : 'Status: ' + esc(statusText);
     const eta = (!cancelled && status === 'Preparing' && order.prepMinutes)
         ? `<div style="color:var(--z-gold); font-weight:800; font-size:13px; margin-top:6px;">⏱ Ready in about ${esc(order.prepMinutes)} min</div>` : '';
 
-    const hero = dine
-        ? `<div style="height:160px; border-radius:20px; margin-bottom:15px; border:2px solid #222; display:flex; align-items:center; justify-content:center; font-size:64px; background:radial-gradient(circle at 30% 20%, #2b2412, #0b0b0b 70%);">${cancelled ? '❌' : '🍽️'}</div>`
+    const hero = (dine || pickup)
+        ? `<div style="height:160px; border-radius:20px; margin-bottom:15px; border:2px solid #222; display:flex; align-items:center; justify-content:center; font-size:64px; background:radial-gradient(circle at 30% 20%, #2b2412, #0b0b0b 70%);">${cancelled ? '❌' : (pickup ? '🛍️' : '🍽️')}</div>`
         : `<img src="https://images.unsplash.com/photo-1526367790999-0150786686a2?w=800&q=80" style="width:100%; height:160px; object-fit:cover; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,0.8); margin-bottom:15px; border:2px solid #222;">`;
 
     const timeline = cancelled ? '' : `
@@ -1214,6 +1433,14 @@ function trackingHTML(order) {
             ${itemsHtml}
         </div>`;
 
+    // 🔐 4-digit delivery PIN: shown while the rider is on the way (home delivery only)
+    const otpCard = (out && !dine && !pickup && order.deliveryOtp) ? `
+        <div class="z-otp-card">
+            <div class="z-otp-label">Delivery PIN - share with the rider</div>
+            <div class="z-otp-digits">${String(order.deliveryOtp).split('').map(d => `<span>${esc(d)}</span>`).join('')}</div>
+            <div class="z-otp-hint">Give this PIN only when your food reaches you.</div>
+        </div>` : '';
+
     const cancelledItems = cancelled ? `<div style="background:#111; border-radius:20px; padding:20px; border:1px solid #222; margin-bottom:20px;">${itemsHtml}</div>` : '';
     const done = delivered || cancelled;
 
@@ -1232,7 +1459,7 @@ function trackingHTML(order) {
             ${cancelled ? '' : `<div class="z-track-bar"><i style="width:${progress}%"></i></div>`}
         </div>
         
-        ${timeline}${cancelledItems}
+        ${otpCard}${timeline}${cancelledItems}
         
         <div style="margin-top:auto; background:#111; padding:20px; border-radius:20px; border:1px solid #222; display:flex; justify-content:space-between; align-items:center;">
             <div>
@@ -1261,6 +1488,7 @@ window.launchLiveTracking = function(orderId, docId) {
     
     trackScreen.style.display = 'flex';
     
+    trackScreen.dataset.loaded = '';
     // Show Loading state while fetching real-time data
     trackScreen.innerHTML = `<div style="color:var(--z-gold); text-align:center; margin-top:100px; font-size:20px; font-weight:800;"><i class="fa-solid fa-circle-notch fa-spin"></i> Syncing Live Status...</div>`;
 
@@ -1268,12 +1496,16 @@ window.launchLiveTracking = function(orderId, docId) {
     if (trackUnsub) { try { trackUnsub(); } catch (e) {} trackUnsub = null; }
 
     const showOrder = (order) => {
-        if (order.status === 'Delivered' || order.status === 'Cancelled') clearActiveOrder();
+        trackScreen.dataset.loaded = '1';
+        handleOrderUpdate(order, docId);     // credits coins once on Delivered, clears the banner when finished
         trackScreen.innerHTML = trackingHTML(order);
     };
     const fallback = () => {
-        trackScreen.innerHTML = `<div style="padding:20px; color:#fff;"><div style="display:flex; justify-content:space-between; margin-bottom:20px;"><i class="fa-solid fa-arrow-left" style="font-size:24px; cursor:pointer;" onclick="document.getElementById('live-tracking-screen').style.display='none'"></i><span style="color:var(--z-gold); font-weight:800;">Order ${esc(orderId)}</span><span></span></div>Status: Preparing...<br><small style="color:#888;">Live updates are not available right now.</small></div>`;
+        trackScreen.innerHTML = `<div style="padding:20px; color:#fff;"><div style="display:flex; justify-content:space-between; margin-bottom:20px;"><i class="fa-solid fa-arrow-left" style="font-size:24px; cursor:pointer;" onclick="document.getElementById('live-tracking-screen').style.display='none'"></i><span style="color:var(--z-gold); font-weight:800;">Order ${esc(orderId)}</span><span></span></div>Your order is placed.<br><small style="color:#888;">Live status is taking longer than usual. This screen updates by itself as soon as the restaurant responds.</small></div>`;
     };
+
+    // If nothing arrives for 8 seconds, show a calm message instead of an endless spinner (the live listener stays on)
+    setTimeout(() => { if (!trackScreen.dataset.loaded) fallback(); }, 8000);
 
     if (window.db && window.fbOnSnapshot) {
         try {
@@ -1339,7 +1571,7 @@ window.closePage = function(id) {
 window.updateGuests = function(v) {
     tableGuests += v;
     if (tableGuests < 1) tableGuests = 1;
-    if (tableGuests > 20) tableGuests = 20;
+    if (tableGuests > 12) { tableGuests = 12; toast('For more than 12 guests please call the restaurant.', 'error'); }
     
     const gc = document.getElementById('guest-count');
     if (gc) {
@@ -1355,6 +1587,11 @@ window.reserveTable = async function(btnArg) {
     
     const timeInput = document.querySelector('input[type="time"]');
     const time = timeInput ? timeInput.value : "19:30";
+    if (!/^\d{2}:\d{2}$/.test(time)) { toast("Please choose a time slot.", "error"); return; }
+    // the booking is for today: the slot must still be ahead of us
+    const now = new Date();
+    const [hh, mm] = time.split(':').map(Number);
+    if (hh * 60 + mm <= now.getHours() * 60 + now.getMinutes()) { toast("Please choose a time later than now.", "error"); return; }
     const resId = 'RES' + Math.floor(Math.random() * 90000 + 10000);
     
     // UI Feedback immediately
