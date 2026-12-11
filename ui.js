@@ -28,6 +28,7 @@ class UIController {
         const header = document.getElementById('main-header');
         const catMenu = document.getElementById('category-menu');
         let ticking = false;
+        let isScrolled = false;
 
         // The home page is a fixed, scrollable <div>, so we listen in the capture phase
         // (scroll events do not bubble) and read whichever element is actually scrolling.
@@ -38,9 +39,11 @@ class UIController {
             ticking = true;
             requestAnimationFrame(() => {
                 const y = (t && t.scrollTop) || window.scrollY || document.documentElement.scrollTop || 0;
-                const scrolled = y > 50;
-                if (header) header.classList.toggle('scrolled', scrolled);
-                if (catMenu) catMenu.classList.toggle('scrolled', scrolled);
+                // Two different thresholds (80 down / 30 up) so the class can never flip-flop around one scroll position
+                if (!isScrolled && y > 80) isScrolled = true;
+                else if (isScrolled && y < 30) isScrolled = false;
+                if (header) header.classList.toggle('scrolled', isScrolled);
+                if (catMenu) catMenu.classList.toggle('scrolled', isScrolled);
                 ticking = false;
             });
         }, { passive: true, capture: true });

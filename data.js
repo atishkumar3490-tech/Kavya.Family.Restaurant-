@@ -17,14 +17,26 @@ const APP_CONFIG = {
     restaurant_name: "Kavya Family Restaurant",
     upi_id: 'merchant@upi',       // <--- ENTER YOUR UPI ID HERE (payments will not reach you until you change this)
     gst_rate: 0.05,
-    free_delivery_threshold: 199,
-    delivery_fee: 30,
-    admin_phone: '+919999999999',
+    admin_phone: '+917484858881',
     instagram_url: 'https://www.instagram.com/kavyafamilyrestaurant?stkn=MWNxZ3hjMzR1eGJ0eQ==',
-    coin_reward_min: 10,
-    coin_reward_max: 50,
-    max_discount_percentage: 0.10,
-    order_tracking_enabled: true
+    order_tracking_enabled: true,
+
+    // 🚚 DELIVERY RULES (profit-safe)
+    min_delivery_order: 199,       // below this: Pickup / Dine-in only
+    delivery_fee: 30,              // flat fee for food subtotal 199 - 498
+    free_delivery_threshold: 499,  // FREE delivery from this food subtotal
+
+    // 🪙 KAVYA COINS (1 coin = Rs 1)
+    coin_earn_rate: 0.03,          // 3% of food subtotal, credited only after the order is Delivered
+    coin_redeem_min_subtotal: 299, // coins can be used only on food subtotal of Rs 299+
+    coin_redeem_max_pct: 0.10,     // max 10% of food subtotal ...
+    coin_redeem_max_amount: 50,    // ... and never more than Rs 50 (whichever is lower)
+
+    // 🎟️ COUPONS (a coupon and coins can never be used together)
+    bulk_coupon_code: 'KAVYA15',
+    bulk_coupon_min_subtotal: 2000,
+    bulk_coupon_percent: 0.15,
+    bulk_coupon_max_discount: 300
 };
 
 // 📂 HORIZONTAL MENU ICONS (emoji icons always match; add img:'...' to use a photo instead)
@@ -47,8 +59,9 @@ const menuItems = [
 
     // ---------- BIRYANI (no spice selector) ----------
     { id: 'bir1', category: 'Biryani', name: 'Special Chicken Biryani', price: 180, strikePrice: 220, veg: false, needsSpice: false, variants: [{ size: 'Full', price: 180 }], meta: '⚡ 20 mins', rating: '4.9' },
-    { id: 'bir2', category: 'Biryani', name: 'Special Veg Biryani', price: 200, strikePrice: 250, veg: true, needsSpice: false, variants: [{ size: 'Full', price: 200 }], meta: '⚡ 20 mins | Paneer, Mushroom, Kaju', rating: '4.8' },
+    { id: 'bir2', category: 'Biryani', name: 'Special Leg Biryani', price: 200, strikePrice: 250, veg: false, needsSpice: false, variants: [{ size: 'Full', price: 200 }], meta: '⚡ 20 mins | Includes 1 Pc Chicken Leg, Raita, and Aloo', rating: '4.8' },
     { id: 'bir3', category: 'Biryani', name: 'Veg Biryani', price: 140, strikePrice: 180, veg: true, needsSpice: false, variants: [{ size: 'Full', price: 140 }], meta: '⚡ 15-20 mins', rating: '4.6' },
+    { id: 'bir4', category: 'Biryani', name: 'Egg Biryani', price: 120, strikePrice: 150, veg: false, needsSpice: false, img: 'images/bir3.jpg', variants: [{ size: 'Full', price: 120 }], meta: '⚡ 15-20 mins', rating: '4.5' },
 
     // ---------- ROLLS (no spice selector) ----------
     { id: 'rl1', category: 'Rolls', name: 'Double Egg Double Chicken Roll', price: 120, strikePrice: 150, veg: false, needsSpice: false, variants: [{ size: '1 Pc', price: 120 }], meta: '⚡ 10-15 mins | Heavy', rating: '4.9' },
@@ -63,6 +76,8 @@ const menuItems = [
     { id: 'rl10', category: 'Rolls', name: 'Single Egg Roll', price: 60, strikePrice: 80, veg: false, needsSpice: false, variants: [{ size: '1 Pc', price: 60 }], meta: '⚡ 10 mins', rating: '4.4' },
     { id: 'rl11', category: 'Rolls', name: 'Veg Roll', price: 50, strikePrice: 70, veg: true, needsSpice: false, variants: [{ size: '1 Pc', price: 50 }], meta: '⚡ 10 mins', rating: '4.3' },
     { id: 'rl12', category: 'Rolls', name: 'Manchurian Roll', price: 70, strikePrice: 90, veg: true, needsSpice: false, variants: [{ size: '1 Pc', price: 70 }], meta: '⚡ 10 mins', rating: '4.5' },
+    { id: 'rl13', category: 'Rolls', name: 'Chicken Chilli Egg Roll', price: 120, strikePrice: 150, veg: false, needsSpice: false, img: 'images/rl3.jpg', variants: [{ size: '1 Pc', price: 120 }], meta: '⚡ 15 mins', rating: '4.6' },
+    { id: 'rl14', category: 'Rolls', name: 'Cheese Egg Roll', price: 100, strikePrice: 130, veg: false, needsSpice: false, img: 'images/rl2.jpg', variants: [{ size: '1 Pc', price: 100 }], meta: '⚡ 10-15 mins', rating: '4.6' },
 
     // ---------- CHOWMEIN (no spice selector) ----------
     { id: 'chw1', category: 'Chinese', name: 'Chicken Chowmein', price: 100, strikePrice: 130, veg: false, needsSpice: false, variants: [{ size: 'Half', price: 100 }, { size: 'Full', price: 200 }], meta: '⚡ Wok Tossed', rating: '4.8' },
@@ -76,7 +91,7 @@ const menuItems = [
     { id: 'chl2', category: 'Chinese', name: 'Chicken Chilli Bone', price: 110, strikePrice: 150, veg: false, needsSpice: true, variants: [{ size: 'Half', price: 110 }, { size: 'Full', price: 200 }], meta: '⚡ Desi Chinese', rating: '4.6' },
     { id: 'chl3', category: 'Chinese', name: 'Paneer Chilli', price: 100, strikePrice: 130, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 100 }, { size: 'Full', price: 190 }], meta: '⚡ Chef Special', rating: '4.7' },
     { id: 'chl4', category: 'Chinese', name: 'Mushroom Chilli', price: 120, strikePrice: 150, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 120 }, { size: 'Full', price: 220 }], meta: '⚡ Crispy Fried', rating: '4.6' },
-    { id: 'chl5', category: 'Chinese', name: 'Veg Manchurian', price: 70, strikePrice: 100, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 70 }, { size: 'Full', price: 140 }], meta: '⚡ Tangy Gravy', rating: '4.5' },
+    { id: 'chl5', category: 'Chinese', name: 'Manchurian', price: 70, strikePrice: 100, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 70 }, { size: 'Full', price: 140 }], meta: '⚡ Tangy Gravy', rating: '4.5' },
 
     // ---------- FRIED RICE (no spice selector) ----------
     { id: 'fr1', category: 'Chinese', name: 'Chicken Fried Rice', price: 100, strikePrice: 140, veg: false, needsSpice: false, variants: [{ size: 'Half', price: 100 }, { size: 'Full', price: 200 }], meta: '⚡ Wok Tossed', rating: '4.8' },
@@ -87,13 +102,13 @@ const menuItems = [
     { id: 'fr6', category: 'Chinese', name: 'Veg Fried Rice', price: 80, strikePrice: 110, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 80 }, { size: 'Full', price: 160 }], meta: '⚡ Classic', rating: '4.4' },
 
     // ---------- STARTERS ----------
-    { id: 'st1', category: 'Starters', name: 'Chicken Lollypop', price: 260, strikePrice: 320, veg: false, needsSpice: true, variants: [{ size: '6 Pcs', price: 260 }], meta: '⚡ Deep Fried Crispy', rating: '4.9' },
+    { id: 'st1', category: 'Starters', name: 'Chicken Lollipop', price: 260, strikePrice: 320, veg: false, needsSpice: true, variants: [{ size: '6 Pcs', price: 260 }], meta: '⚡ Deep Fried Crispy', rating: '4.9' },
     { id: 'st2', category: 'Starters', name: 'Chicken Chilli Dry', price: 260, strikePrice: 300, veg: false, needsSpice: true, variants: [{ size: 'Full', price: 260 }], meta: '⚡ Perfect Snack', rating: '4.8' },
     { id: 'st3', category: 'Starters', name: 'Baby Corn', price: 200, strikePrice: 240, veg: true, needsSpice: true, variants: [{ size: 'Full', price: 200 }], meta: '⚡ Crispy', rating: '4.6' },
-    { id: 'st4', category: 'Starters', name: 'Paneer Pakoda', price: 140, strikePrice: 180, veg: true, needsSpice: false, variants: [{ size: 'Full', price: 140 }], meta: '⚡ Indian Classic', rating: '4.7' },
+    { id: 'st4', category: 'Starters', name: 'Paneer Pakora', price: 140, strikePrice: 180, veg: true, needsSpice: false, variants: [{ size: 'Full', price: 140 }], meta: '⚡ Indian Classic', rating: '4.7' },
     { id: 'st5', category: 'Starters', name: 'Paneer Chilli Dry', price: 210, strikePrice: 250, veg: true, needsSpice: true, variants: [{ size: 'Full', price: 210 }], meta: '⚡ Spicy Tossed', rating: '4.8' },
     { id: 'st6', category: 'Starters', name: 'Mushroom Chilli Dry', price: 250, strikePrice: 290, veg: true, needsSpice: true, variants: [{ size: 'Full', price: 250 }], meta: '⚡ Wok Tossed', rating: '4.7' },
-    { id: 'st7', category: 'Starters', name: 'Paneer Tikka (Dry)', price: 240, strikePrice: 280, veg: true, needsSpice: true, variants: [{ size: 'Full', price: 240 }], meta: '⚡ Tandoor Grilled', rating: '4.8' },
+    { id: 'st7', category: 'Starters', name: 'Paneer Tikka (Starter)', price: 240, strikePrice: 280, veg: true, needsSpice: true, variants: [{ size: 'Full', price: 240 }], meta: '⚡ Tandoor Grilled', rating: '4.8' },
 
     // ---------- DAL (no spice selector) ----------
     { id: 'dl1', category: 'Dal', name: 'Dal Makhani', price: 200, strikePrice: 240, veg: true, needsSpice: false, variants: [{ size: 'Full', price: 200 }], meta: '⚡ Creamy & Rich', rating: '4.9' },
@@ -117,7 +132,8 @@ const menuItems = [
     // ---------- KEBAB (spice selector ON) ----------
     { id: 'k1', category: 'Kebab', name: 'Chicken Tandoori', price: 180, strikePrice: 240, veg: false, needsSpice: true, variants: [{ size: 'Half', price: 180 }, { size: 'Full', price: 350 }], meta: '⚡ Charcoal Grilled', rating: '4.8' },
     { id: 'k2', category: 'Kebab', name: 'Chicken Tikka', price: 130, strikePrice: 180, veg: false, needsSpice: true, variants: [{ size: 'Half', price: 130 }, { size: 'Full', price: 220 }], meta: '⚡ 15 mins', rating: '4.6' },
-    { id: 'k3', category: 'Kebab', name: 'Chicken Leg Kabab', price: 270, strikePrice: 320, veg: false, needsSpice: true, variants: [{ size: 'Full', price: 270 }], meta: '⚡ 20 mins', rating: '4.7' },
+    { id: 'k3', category: 'Kebab', name: 'Chicken Leg Kebab', price: 270, strikePrice: 320, veg: false, needsSpice: true, variants: [{ size: 'Full', price: 270 }], meta: '⚡ 20 mins', rating: '4.7' },
+    { id: 'k4', category: 'Kebab', name: 'Paneer Tikka', price: 120, strikePrice: 160, veg: true, needsSpice: true, img: 'images/st7.jpg', variants: [{ size: 'Half', price: 120 }, { size: 'Full', price: 200 }], meta: '⚡ Tandoor Grilled', rating: '4.8' },
 
     // ---------- PANEER & VEG CURRY (spice selector ON) ----------
     { id: 'v1', category: 'Veg', name: 'Mix Veg', price: 120, strikePrice: 160, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 120 }, { size: 'Full', price: 200 }], meta: '⚡ Healthy', rating: '4.2' },
@@ -127,12 +143,12 @@ const menuItems = [
     { id: 'p7', category: 'Veg', name: 'Paneer Masala', price: 140, strikePrice: 190, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 140 }, { size: 'Full', price: 240 }], meta: '⚡ 20 mins', rating: '4.4' },
     { id: 'p1', category: 'Veg', name: 'Paneer Butter Masala', price: 160, strikePrice: 220, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 160 }, { size: 'Full', price: 280 }], meta: '⚡ Sweet & Rich', rating: '4.9' },
     { id: 'p5', category: 'Veg', name: 'Paneer Tikka Masala', price: 160, strikePrice: 220, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 160 }, { size: 'Full', price: 280 }], meta: '⚡ 25 mins', rating: '4.8' },
-    { id: 'p2', category: 'Veg', name: 'Mutter Paneer', price: 150, strikePrice: 200, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 150 }, { size: 'Full', price: 270 }], meta: '⚡ 20 mins', rating: '4.6' },
+    { id: 'p2', category: 'Veg', name: 'Matar Paneer', price: 150, strikePrice: 200, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 150 }, { size: 'Full', price: 270 }], meta: '⚡ 20 mins', rating: '4.6' },
 
     // ---------- MUSHROOM CURRY (spice selector ON) ----------
     { id: 'v2', category: 'Veg Curry', name: 'Mushroom Masala', price: 160, strikePrice: 220, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 160 }, { size: 'Full', price: 280 }], meta: '⚡ 20 mins', rating: '4.5' },
     { id: 'v3', category: 'Veg Curry', name: 'Mushroom Butter Masala', price: 170, strikePrice: 230, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 170 }, { size: 'Full', price: 290 }], meta: '⚡ 20 mins', rating: '4.6' },
-    { id: 'v4', category: 'Veg Curry', name: 'Mushroom Mutter Masala', price: 180, strikePrice: 240, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 180 }, { size: 'Full', price: 300 }], meta: '⚡ 25 mins', rating: '4.4' },
+    { id: 'v4', category: 'Veg Curry', name: 'Mushroom Matar Masala', price: 180, strikePrice: 240, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 180 }, { size: 'Full', price: 300 }], meta: '⚡ 25 mins', rating: '4.4' },
     { id: 'v5', category: 'Veg Curry', name: 'Mushroom Karahi', price: 160, strikePrice: 220, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 160 }, { size: 'Full', price: 300 }], meta: '⚡ 20 mins', rating: '4.3' },
     { id: 'v6', category: 'Veg Curry', name: 'Mushroom Handi', price: 170, strikePrice: 230, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 170 }, { size: 'Full', price: 300 }], meta: '⚡ 25 mins', rating: '4.5' },
     { id: 'v7', category: 'Veg Curry', name: 'Mushroom Do Pyaza', price: 160, strikePrice: 220, veg: true, needsSpice: true, variants: [{ size: 'Half', price: 160 }, { size: 'Full', price: 280 }], meta: '⚡ 25 mins', rating: '4.4' },
@@ -141,9 +157,9 @@ const menuItems = [
     // ---------- RICE & ROTI (no spice selector) ----------
     { id: 'r2', category: 'RotiRice', name: 'Steam Rice', price: 60, strikePrice: 80, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 60 }, { size: 'Full', price: 120 }], meta: '⚡ 10 mins', rating: '4.0' },
     { id: 'r1', category: 'RotiRice', name: 'Jeera Rice', price: 80, strikePrice: 100, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 80 }, { size: 'Full', price: 130 }], meta: '⚡ 10 mins', rating: '4.4' },
-    { id: 'r5', category: 'RotiRice', name: 'Mutter Pulav', price: 70, strikePrice: 90, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 70 }, { size: 'Full', price: 140 }], meta: '⚡ 15 mins', rating: '4.2' },
-    { id: 'r4', category: 'RotiRice', name: 'Veg Pulav', price: 90, strikePrice: 120, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 90 }, { size: 'Full', price: 140 }], meta: '⚡ 15 mins', rating: '4.3' },
-    { id: 'r3', category: 'RotiRice', name: 'Paneer Pulav', price: 100, strikePrice: 130, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 100 }, { size: 'Full', price: 160 }], meta: '⚡ 15 mins', rating: '4.6' },
+    { id: 'r5', category: 'RotiRice', name: 'Matar Pulao', price: 70, strikePrice: 90, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 70 }, { size: 'Full', price: 140 }], meta: '⚡ 15 mins', rating: '4.2' },
+    { id: 'r4', category: 'RotiRice', name: 'Veg Pulao', price: 90, strikePrice: 120, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 90 }, { size: 'Full', price: 140 }], meta: '⚡ 15 mins', rating: '4.3' },
+    { id: 'r3', category: 'RotiRice', name: 'Paneer Pulao', price: 100, strikePrice: 130, veg: true, needsSpice: false, variants: [{ size: 'Half', price: 100 }, { size: 'Full', price: 160 }], meta: '⚡ 15 mins', rating: '4.6' },
     { id: 'b4', category: 'RotiRice', name: 'Lachha Paratha', price: 25, strikePrice: 35, veg: true, needsSpice: false, variants: [{ size: 'Per Piece', price: 25 }], meta: '⚡ 5-10 mins', rating: '4.7' },
     { id: 'b8', category: 'RotiRice', name: 'Tandoori Roti', price: 20, strikePrice: 30, veg: true, needsSpice: false, variants: [{ size: 'Per Piece', price: 20 }], meta: '⚡ 5 mins', rating: '4.3' },
     { id: 'b3', category: 'RotiRice', name: 'Tandoori Butter Roti', price: 25, strikePrice: 35, veg: true, needsSpice: false, variants: [{ size: 'Per Piece', price: 25 }], meta: '⚡ 5 mins', rating: '4.5' },
@@ -155,3 +171,50 @@ const menuItems = [
     { id: 'b9', category: 'RotiRice', name: 'Stuffed Naan', price: 60, strikePrice: 80, veg: true, needsSpice: false, variants: [{ size: 'Per Piece', price: 60 }], meta: '⚡ 10 mins', rating: '4.6' },
     { id: 'b10', category: 'RotiRice', name: 'Stuffed Paratha', price: 60, strikePrice: 80, veg: true, needsSpice: false, variants: [{ size: 'Per Piece', price: 60 }], meta: '⚡ 10 mins', rating: '4.6' }
 ];
+
+// 🧮 SHARED BILLING RULES (used by the customer app AND the admin panel, so both always agree)
+const KavyaRules = {
+    deliveryFee(store) {
+        const f = (store && typeof store.deliveryFee === 'number') ? store.deliveryFee : APP_CONFIG.delivery_fee;
+        return Math.min(40, Math.max(30, f));                       // flat Rs 30 - 40
+    },
+    freeAbove(store) {
+        const t = (store && typeof store.freeDeliveryThreshold === 'number') ? store.freeDeliveryThreshold : APP_CONFIG.free_delivery_threshold;
+        return Math.max(APP_CONFIG.free_delivery_threshold, t);      // never below Rs 499
+    },
+    gstRate(store) {
+        return (store && typeof store.gstRate === 'number') ? store.gstRate : APP_CONFIG.gst_rate;
+    },
+    // Coins: only on food subtotal Rs 299+, max = min(10% of subtotal, Rs 50), 1 coin = Rs 1
+    coinLimit(subtotal) {
+        if (subtotal < APP_CONFIG.coin_redeem_min_subtotal) return 0;
+        return Math.floor(Math.min(subtotal * APP_CONFIG.coin_redeem_max_pct, APP_CONFIG.coin_redeem_max_amount));
+    },
+    // Coins earned after an order is Delivered (3% of the food value paid for)
+    coinsEarned(foodAmount) {
+        return Math.max(0, Math.floor(foodAmount * APP_CONFIG.coin_earn_rate));
+    },
+    // Bulk coupon: 15% on food subtotal Rs 2000+, hard cap Rs 300
+    coupon(code, subtotal) {
+        const c = String(code || '').trim().toUpperCase();
+        if (!c) return { ok: false, discount: 0, message: '' };
+        if (c !== String(APP_CONFIG.bulk_coupon_code).toUpperCase()) return { ok: false, discount: 0, message: 'Invalid coupon code' };
+        if (subtotal < APP_CONFIG.bulk_coupon_min_subtotal) return { ok: false, discount: 0, message: `Coupon works on food orders of ₹${APP_CONFIG.bulk_coupon_min_subtotal}+` };
+        const d = Math.min(Math.floor(subtotal * APP_CONFIG.bulk_coupon_percent), APP_CONFIG.bulk_coupon_max_discount);
+        return { ok: true, discount: d, code: c, message: `Coupon applied: -₹${d}` };
+    },
+    // mode: 'delivery' | 'pickup' | 'dine'.  A coupon and coins can NEVER be used together (coupon wins).
+    bill(o) {
+        const subtotal = Math.max(0, Number(o.subtotal) || 0);
+        const mode = o.mode || 'delivery';
+        const gst = Math.floor(subtotal * this.gstRate(o.store));
+        const deliveryBlocked = mode === 'delivery' && subtotal < APP_CONFIG.min_delivery_order;
+        const delivery = mode === 'delivery' ? (subtotal >= this.freeAbove(o.store) ? 0 : this.deliveryFee(o.store)) : 0;
+        const cp = this.coupon(o.couponCode, subtotal);
+        let couponDiscount = cp.ok ? cp.discount : 0;
+        let coinDiscount = 0;
+        if (!cp.ok && o.useCoins) coinDiscount = Math.min(Math.max(0, Math.floor(Number(o.coinBalance) || 0)), this.coinLimit(subtotal));
+        const total = Math.max(0, subtotal + gst + delivery - couponDiscount - coinDiscount);
+        return { subtotal, gst, delivery, deliveryBlocked, couponDiscount, couponCode: cp.ok ? cp.code : '', couponMessage: cp.message, coinDiscount, total };
+    }
+};

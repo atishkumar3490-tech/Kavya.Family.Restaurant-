@@ -500,18 +500,13 @@ html, body {
 .z-counter-box button { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--z-gold); background: rgba(212,175,55,0.1); color: var(--z-gold); font-size: 22px; font-weight: 800; cursor: pointer; transition: transform .15s; }
 .z-counter-box button:active { transform: scale(0.88); }
 
-/* Compact header + category bar when scrolled (class set by ui.js) */
-.z-sticky-nav { transition: background .3s, box-shadow .3s, padding .3s; }
-.z-sticky-nav.scrolled { background: linear-gradient(135deg, var(--z-red), var(--z-dark-red)); padding-top: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.55); }
-.z-sticky-nav.scrolled .z-header-row { padding-bottom: 6px; }
-.z-sticky-nav.scrolled .z-loc-sub { display: none; }
-.z-sticky-nav.scrolled .z-search-wrap { padding-bottom: 8px; }
-.z-sticky-nav.scrolled .z-search-bar { padding: 8px 16px; }
-.z-cat-section { position: sticky; top: 0; z-index: 900; transition: background .3s, padding .3s, box-shadow .3s; }
-.z-cat-section.scrolled { background: rgba(5,5,5,0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 16px 0 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
-.z-cat-section.scrolled .z-cat-icon { width: 54px; height: 54px; }
-.z-cat-section.scrolled .z-cat-emoji { font-size: 24px; }
-.z-cat-icon { transition: width .3s, height .3s, transform .3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+/* Header + category bar when scrolled (class set by ui.js).
+   VISUAL ONLY: colours and shadows change, but sizes / padding never do, so the page height
+   cannot change while the customer scrolls (a height change here was what made scrolling jump). */
+.z-sticky-nav { transition: background .3s, box-shadow .3s; }
+.z-sticky-nav.scrolled { background: linear-gradient(135deg, var(--z-red), var(--z-dark-red)); box-shadow: 0 8px 24px rgba(0,0,0,0.55); }
+.z-cat-section { position: sticky; top: 0; z-index: 900; transition: background .3s, box-shadow .3s; }
+.z-cat-section.scrolled { background: rgba(5,5,5,0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
 .z-cat-item { flex-shrink: 0; }
 
 /* Search placeholder fade (ui.js rotates the hint) */
@@ -528,7 +523,9 @@ html, body {
 
 /* Taskbar: safe-area for iPhones with a home bar */
 .z-taskbar { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-.z-page { height: 100vh; height: 100dvh; }
+/* Pages fill the screen with top/bottom instead of vh/dvh: the height no longer changes when the phone's
+   address bar slides in and out (that resize made scrolling jump). */
+.z-page { height: auto; bottom: 0; overflow-anchor: none; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 
 /* Veg / non-veg dot readability */
 .z-veg-dot { border: 1.5px solid currentColor; }
@@ -537,3 +534,27 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
    }
+
+/* Search clear (x) button */
+.z-clear-ico { color: #999; font-size: 17px; cursor: pointer; margin-left: 8px; padding: 2px; }
+.z-clear-ico:active { color: var(--z-red); }
+.z-search-input { min-width: 0; }
+
+/* Self-Pickup toggle, coupon row, small notes, delivery PIN card */
+.z-mode-toggle { display: flex; gap: 8px; background: #111; border: 1px solid #222; border-radius: 14px; padding: 5px; margin-bottom: 16px; }
+.z-mode-toggle button { flex: 1; padding: 11px 6px; border: none; border-radius: 10px; background: transparent; color: #888; font-weight: 800; font-size: 13px; cursor: pointer; }
+.z-mode-toggle button.active { background: var(--z-gold); color: #000; }
+.z-note { padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; margin-bottom: 16px; }
+.z-note.warn { background: rgba(226,55,68,0.12); border: 1px solid rgba(226,55,68,0.5); color: #ffb3b9; }
+.z-coupon-row { display: flex; gap: 8px; align-items: stretch; margin-top: 4px; }
+.z-coupon-row .z-input { margin-bottom: 0; padding: 12px 14px; text-transform: uppercase; flex: 1; min-width: 0; }
+.z-coupon-row button { padding: 0 18px; border-radius: 12px; border: 1px solid var(--z-gold); background: rgba(212,175,55,0.12); color: var(--z-gold); font-weight: 800; cursor: pointer; }
+.z-coupon-row button:disabled, .z-coupon-row .z-input:disabled { opacity: .45; cursor: not-allowed; }
+.z-coupon-msg { font-size: 12px; font-weight: 700; margin-top: 8px; }
+.z-coupon-msg.ok { color: var(--z-green); }
+.z-coupon-msg.bad { color: var(--z-red); }
+.z-otp-card { background: linear-gradient(145deg, #1a1608, #0d0d0d); border: 1px solid var(--z-gold); border-radius: 20px; padding: 18px; text-align: center; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(212,175,55,0.15); }
+.z-otp-label { color: var(--z-gold); font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.z-otp-digits { display: flex; justify-content: center; gap: 10px; margin: 12px 0 8px; }
+.z-otp-digits span { width: 48px; height: 58px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: #fff; background: #111; border: 1px solid #333; border-radius: 12px; }
+.z-otp-hint { color: #888; font-size: 11px; }
