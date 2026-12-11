@@ -1,0 +1,16 @@
+{
+  "appId": "in.kavya.admin",
+  "appName": "Kavya Admin",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

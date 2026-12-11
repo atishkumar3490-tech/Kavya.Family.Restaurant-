@@ -301,11 +301,17 @@
             </div>
 
             <div class="panel">
+                <h4><i class="fa-solid fa-mobile-screen"></i> Phone alerts (Android app)</h4>
+                <p style="margin-bottom:10px;">Rings like an alarm for new orders and table requests, even when the app is closed or the phone is locked.<small id="push-status">Not running inside the Android app</small></p>
+                <button class="btn btn-outline" data-act="test-push">📲 Send test push in 10 seconds</button>
+            </div>
+
+            <div class="panel">
                 <h4><i class="fa-solid fa-bell"></i> Alarm &amp; screen</h4>
                 <label class="lbl">Alarm volume</label>
                 <input type="range" id="set-volume" min="0.1" max="1" step="0.1" style="width:100%; margin-bottom:10px;">
                 <div style="display:flex; gap:8px; margin-bottom:14px;">
-                    <button class="btn btn-outline" data-act="test-alarm">🔔 Test alarm</button>
+                    <button class="btn btn-outline" data-act="test-alarm">🔔 Test Alarm Sound</button>
                     <button class="btn btn-outline" data-act="stop-alarm">Stop</button>
                 </div>
                 <div class="row-between">
@@ -335,7 +341,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, query, orderBy, limit, arrayUnion, arrayRemove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, query, orderBy, limit, arrayUnion, arrayRemove, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -360,7 +366,8 @@
             MAX_ATTEMPTS: 3,           // wrong tries before a temporary lock
             LOCK_MINUTES: 5,           // how long the lock lasts
             DEFAULT_AUTOLOCK_MIN: 10,  // screen auto-locks after this many idle minutes (0 = never)
-            COUNTRY_CODE: "91"         // used for rider WhatsApp links
+            COUNTRY_CODE: "91",        // used for rider WhatsApp links
+            API_BASE: ''               // filled automatically when the Android app is built (your Vercel address); leave empty for the website
         };
 
         // ---------- small helpers ----------
@@ -409,6 +416,7 @@
         let store = {};       // settings/store (public)
         let adminCfg = {};    // settings/admin (private)
         let ordersReady = false;
+        let resvReady = false;
         let started = false;
         let orderFilter = 'all';
         let permissionShown = false;
@@ -517,12 +525,14 @@
             if (started) return;
             started = true;
             startListeners(); initWake(); resetIdle();
+            initNativePush();
             $('sec-info').innerHTML = ADMIN_CONFIG.USE_FIREBASE_AUTH
                 ? `Signed in as <b>${esc(auth.currentUser ? auth.currentUser.email : '')}</b>. Access is enforced by Firebase Authentication and your Firestore rules.`
                 : 'PIN mode is ON. This only hides the screen. For real protection switch <b>USE_FIREBASE_AUTH</b> to <b>true</b> and publish the Firestore rules.';
         }
 
         async function logout() {
+            await forgetThisPhone();   // a logged-out phone must stop ringing
             try { if (ADMIN_CONFIG.USE_FIREBASE_AUTH) await signOut(auth); } catch (e) {}
             location.reload();
         }
@@ -564,6 +574,12 @@
 
             onSnapshot(query(collection(db, 'reservations'), orderBy('timestamp', 'desc'), limit(200)), (snap) => {
                 allResv = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                if (!resvReady) { resvReady = true; }
+                else {
+                    snap.docChanges().forEach((ch) => {
+                        if (ch.type === 'added' && ch.doc.data().status === 'Pending') triggerAlarm(ch.doc.id);
+                    });
+                }
                 renderDining(); renderBadges();
             }, onListenError);
 
@@ -586,6 +602,74 @@
             alarmAudio.play().catch(() => console.log('Auto-play blocked by browser.'));
         }
         function stopAlarm() { alarmAudio.pause(); alarmAudio.currentTime = 0; $('alarm-banner').style.display = 'none'; }
+
+        // ==========================================
+        // 📱 ANDROID APP (Capacitor): background alarm via push notifications
+        // The push itself is sent by the Vercel function /api/notify-admin when an order / table request is created.
+        // ==========================================
+        const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+        const PushPlugin = (NATIVE && window.Capacitor.Plugins) ? window.Capacitor.Plugins.PushNotifications : null;
+        const ALARM_CHANNEL = 'kavya_urgent_alarm';
+        let pushToken = null;
+        function setPushStatus(t) { const el = $('push-status'); if (el) el.textContent = t; }
+        function openTab(name) { const b = document.querySelector('[data-tab="' + name + '"]'); if (b) b.click(); }
+
+        async function initNativePush() {
+            if (!NATIVE) return;
+            if (!PushPlugin) { setPushStatus('Push plugin missing in this app build. Run npm run android:sync again.'); return; }
+            if (!ADMIN_CONFIG.USE_FIREBASE_AUTH) { setPushStatus('Turn on Email login (USE_FIREBASE_AUTH) to receive background alarms.'); return; }
+            try {
+                // Android 8+: the sound lives in the channel. "alarm.wav" is res/raw/alarm.wav inside the APK.
+                await PushPlugin.createChannel({ id: ALARM_CHANNEL, name: 'Urgent order & table alarms', description: 'New orders and table reservations', sound: 'alarm.wav', importance: 5, visibility: 1, vibration: true, lights: true });
+
+                await PushPlugin.addListener('registration', async (t) => {
+                    pushToken = t.value;
+                    try {
+                        await setDoc(doc(db, 'admin_devices', pushToken), { token: pushToken, platform: 'android', email: (auth.currentUser && auth.currentUser.email) || null, updatedAt: serverTimestamp() }, { merge: true });
+                        setPushStatus('Ready: this phone will ring for new orders and table requests.');
+                    } catch (e) {
+                        console.error(e);
+                        setPushStatus('Could not save this phone. Add the admin_devices rule (see APK_SETUP_STEPS.md).');
+                    }
+                });
+                await PushPlugin.addListener('registrationError', (e) => { console.error(e); setPushStatus('Push registration failed: ' + ((e && e.error) || 'unknown') + '. Check google-services.json.'); });
+                // app open: the live Firestore listener already rings the in-page alarm, so nothing more to do here
+                await PushPlugin.addListener('pushNotificationReceived', (n) => { if (n && n.data && n.data.type === 'test') { toast('Test push received'); } });
+                // tapping the notification opens the right tab
+                await PushPlugin.addListener('pushNotificationActionPerformed', (a) => {
+                    const t = a && a.notification && a.notification.data && a.notification.data.type;
+                    openTab(t === 'reservation' ? 'dining' : 'orders');
+                });
+
+                let perm = await PushPlugin.checkPermissions();
+                if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PushPlugin.requestPermissions();
+                if (perm.receive !== 'granted') { setPushStatus('Notifications are blocked. Allow them in Android Settings > Apps > Kavya Admin.'); return; }
+                setPushStatus('Registering this phone...');
+                await PushPlugin.register();
+            } catch (e) {
+                console.error(e);
+                setPushStatus('Push setup failed: ' + (e && e.message ? e.message : e));
+            }
+        }
+        async function forgetThisPhone() {
+            if (!pushToken) return;
+            try { await deleteDoc(doc(db, 'admin_devices', pushToken)); } catch (e) {}
+            pushToken = null;
+        }
+        async function sendTestPush() {
+            if (!ADMIN_CONFIG.USE_FIREBASE_AUTH || !auth.currentUser) { toast('Test push needs the Email login', true); return; }
+            toast('Lock the phone or close the app now. The test alarm comes in 10 seconds.');
+            await new Promise((r) => setTimeout(r, 10000));
+            try {
+                const idToken = await auth.currentUser.getIdToken();
+                const base = (ADMIN_CONFIG.API_BASE || '').replace(/\/+$/, '');
+                const r = await fetch(base + '/api/notify-admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'test', idToken }) });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok || !j.ok) { toast('Test failed: ' + (j.error || r.status), true); return; }
+                if (!j.devices) toast('No phone registered yet. Open the Android app and sign in first.', true);
+                else toast('Test sent to ' + j.devices + ' phone(s). Lock the screen to hear it.');
+            } catch (e) { console.error(e); toast('Could not reach the server', true); }
+        }
 
         let wakeLock = null;
         async function initWake() {
@@ -1032,6 +1116,7 @@
                 case 'lock-now': lockNow(); break;
                 case 'logout': await logout(); break;
                 case 'stop-alarm': stopAlarm(); break;
+                case 'test-push': sendTestPush(); break;
                 case 'test-alarm': alarmAudio.volume = num(ls.get('kavya_volume', '1')) || 1; alarmAudio.play().catch(() => toast('Tap again to allow sound', true)); break;
                 case 'save-store': {
                     const gst = num($('set-gst').value), fee = num($('set-fee').value), free = num($('set-free').value), prep = num($('set-prep').value);
