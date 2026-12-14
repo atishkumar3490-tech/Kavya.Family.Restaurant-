@@ -81,18 +81,21 @@ window.dishImgFail = function (img) {
 };
 
 // 🪑 QR TABLE SCANNER ENGINE
-// Reads ?table=5 from the URL (e.g. https://yoursite.com/?table=5).
-// The table number is also kept in sessionStorage, so a page refresh or
-// navigation inside the app does not lose it. Scanning another table's
-// QR code simply overrides it. No ?table= and nothing stored = normal Delivery app.
+// Reads ?table=5 (tables 1..15) from the URL (e.g. https://yoursite.com/?table=5).
+// The table number is also kept in sessionStorage, so a page refresh or navigation inside the app
+// does not lose it. Scanning another table's QR code simply overrides it. "Change table" / "Exit dine-in"
+// in the app clear it. No ?table= and nothing stored = normal Delivery app.
 const TableMode = (function () {
     const STORE_KEY = 'kavya_table_number';
+    const MAX = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.table_count) ? APP_CONFIG.table_count : 15;
 
-    // Only allow short, safe values (digits/letters/dash), e.g. "5", "12", "A3"
+    // Only whole numbers 1..15 are real tables
     function sanitize(value) {
         if (value === null || value === undefined) return null;
         const v = String(value).trim();
-        return /^[A-Za-z0-9-]{1,8}$/.test(v) ? v : null;
+        if (!/^\d{1,2}$/.test(v)) return null;
+        const n = parseInt(v, 10);
+        return (n >= 1 && n <= MAX) ? String(n) : null;
     }
 
     let number = null;
@@ -112,10 +115,18 @@ const TableMode = (function () {
     return {
         number: number,          // string, e.g. "5"
         active: !!number,
-        // Value saved to the database: a real Number for "5", text for labels like "A3"
+        max: MAX,
+        // Value saved to the database: a real Number
         dbValue: function () {
             if (!this.active) return null;
-            return /^\d+$/.test(this.number) ? parseInt(this.number, 10) : this.number;
+            return parseInt(this.number, 10);
+        },
+        set: function (n) {
+            const v = sanitize(n);
+            if (!v) return false;
+            try { sessionStorage.setItem(STORE_KEY, v); } catch (e) {}
+            this.number = v; this.active = true;
+            return true;
         },
         clear: function () {
             try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
@@ -138,8 +149,8 @@ window.TableMode = TableMode;
         .z-img-ph b { font-size:15px; color:#fff; font-weight:700; }
         .z-img-ph small { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#8c7a33; }
         /* category emoji icons */
-        .z-cat-emoji { width:100%; height:100%; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; background:radial-gradient(circle at 30% 25%, #2a2a2a, #121212); border:3px solid #222; }
-        .z-cat-item.active .z-cat-emoji { border-color:var(--z-neon); box-shadow:0 0 15px rgba(0,229,255,.4); }
+        .z-cat-emoji { width:100%; height:100%; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; background:radial-gradient(circle at 30% 25%, #2a2a2a, #121212); border:3px solid #2a2622; }
+        .z-cat-item.active .z-cat-emoji { border-color:var(--z-gold); box-shadow:0 0 14px rgba(217,168,78,.35); }
         /* food card polish */
         .z-food-img-box::after { content:''; position:absolute; left:0; right:0; bottom:0; height:45%; background:linear-gradient(to top, rgba(18,18,18,.95), transparent); pointer-events:none; }
         .z-food-img-box::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; z-index:2; background:var(--z-green); }
@@ -160,35 +171,33 @@ window.TableMode = TableMode;
         @keyframes kvBump { 0%,100% { transform:scale(1); } 40% { transform:scale(1.35) rotate(-8deg); } }
         /* spice + size buttons */
         .z-spice-btn { cursor:pointer; text-align:center; padding:14px 8px; border-radius:14px; font-weight:800; font-size:14px; background:#1a1a1a; color:#999; border:1px solid #333; transition:all .25s; flex:1; }
-        .z-spice-btn[data-spice="Mild"].active { background:rgba(46,204,113,.15); border-color:#2ecc71; color:#2ecc71; box-shadow:0 8px 20px rgba(46,204,113,.3); transform:translateY(-4px); }
-        .z-spice-btn[data-spice="Medium"].active { background:rgba(241,196,15,.15); border-color:#f1c40f; color:#f1c40f; box-shadow:0 8px 20px rgba(241,196,15,.3); transform:translateY(-4px); }
-        .z-spice-btn[data-spice="Fire"].active { background:rgba(226,55,68,.18); border-color:#e23744; color:#ff5a67; box-shadow:0 8px 20px rgba(226,55,68,.4); transform:translateY(-4px); }
-        .z-spice-btn[data-size].active { background:rgba(212,175,55,.18); border-color:var(--z-gold); color:var(--z-gold); box-shadow:0 8px 20px rgba(212,175,55,.3); transform:translateY(-4px); }
+        .z-spice-btn[data-spice="Mild"].active { background:rgba(22,163,74,.15); border-color:#16A34A; color:#22b45a; box-shadow:0 8px 20px rgba(22,163,74,.28); transform:translateY(-4px); }
+        .z-spice-btn[data-spice="Medium"].active { background:rgba(224,163,58,.16); border-color:#E0A33A; color:#E8B25A; box-shadow:0 8px 20px rgba(224,163,58,.28); transform:translateY(-4px); }
+        .z-spice-btn[data-spice="Fire"].active { background:rgba(217,48,62,.18); border-color:#D9303E; color:#ff6b77; box-shadow:0 8px 20px rgba(217,48,62,.35); transform:translateY(-4px); }
+        .z-spice-btn[data-size].active { background:rgba(217,168,78,.18); border-color:var(--z-gold); color:var(--z-gold); box-shadow:0 8px 20px rgba(212,175,55,.3); transform:translateY(-4px); }
         /* sticky mini cart */
         #mini-cart { position:fixed; left:12px; right:12px; bottom:78px; z-index:998; display:none; align-items:center; justify-content:space-between; padding:12px 18px; border-radius:16px; background:linear-gradient(135deg, var(--z-gold), #ffb300); color:#000; font-weight:900; box-shadow:0 10px 30px rgba(212,175,55,.45); cursor:pointer; }
         #mini-cart small { display:block; font-size:12px; font-weight:700; opacity:.8; }
         #mini-cart.show { display:flex; animation:kvPop .35s; }
         body.page-open #mini-cart { display:none !important; }
-        body.has-minicart #active-order-banner { bottom:146px !important; }
         /* closed bar */
-        .z-closed-bar { background:#b71c1c; color:#fff; text-align:center; padding:10px 14px; font-weight:800; font-size:13px; }
+        .z-closed-bar { background:#7a1620; border:1px solid rgba(217,48,62,.5); color:#F8F1E5; text-align:center; padding:10px 14px; font-weight:800; font-size:13px; }
         /* tracking */
         .z-track-bar { height:6px; background:#222; border-radius:6px; overflow:hidden; margin:14px 0 4px; }
-        .z-track-bar i { display:block; height:100%; background:linear-gradient(90deg, var(--z-gold), var(--z-neon)); transition:width .8s cubic-bezier(.16,1,.3,1); }
+        .z-track-bar i { display:block; height:100%; background:linear-gradient(90deg, var(--z-gold-deep), var(--z-gold-light)); transition:width .8s cubic-bezier(.16,1,.3,1); }
         /* table mode */
         body.table-mode .z-loc-box { display:none !important; }
+        .z-img-ph { background:radial-gradient(circle at 30% 20%, #2b2210, #0B0A09 70%) !important; }
     `;
     document.head.appendChild(s);
 })();
 
-// Hides delivery/map sections and shows a "Table X" chip when in table mode
+// Hides delivery/map sections and shows a "Table #N • Dine-In" pill when in table mode
 function applyTableMode() {
     if (!TableMode.active) return;
 
     document.body.classList.add('table-mode');
 
-    // Hide any delivery address / map / location blocks that exist in your HTML.
-    // Add `class="delivery-only"` (or data-delivery-only) to any other section you want hidden.
     if (!document.getElementById('table-mode-style')) {
         const style = document.createElement('style');
         style.id = 'table-mode-style';
@@ -204,19 +213,97 @@ function applyTableMode() {
         document.head.appendChild(style);
     }
 
-    // Small floating chip so the customer always sees which table they are at
-    // (z-index is above the sticky header so it is never hidden)
-    if (!document.getElementById('table-mode-chip')) {
-        const chip = document.createElement('div');
-        chip.id = 'table-mode-chip';
-        chip.style.cssText = 'position:fixed; top:10px; left:50%; transform:translateX(-50%); background:#d4af37; color:#000; padding:6px 16px; border-radius:50px; font-weight:900; font-size:12px; z-index:1001; box-shadow:0 4px 14px rgba(0,0,0,0.4); pointer-events:none;';
-        chip.innerHTML = `<i class="fa-solid fa-chair"></i> Table ${esc(TableMode.number)}`;
-        document.body.appendChild(chip);
+    // sleek pill under the greeting (inside the page, never floating over the header or toasts)
+    const slot = document.getElementById('table-pill-slot');
+    if (slot) {
+        slot.innerHTML = `<div class="z-table-pill"><span><i class="fa-solid fa-chair"></i> Table #${esc(TableMode.number)} • Dine-In</span><button type="button" onclick="openTableChooser()">Change</button></div>`;
+    }
+
+    // Call Waiter floating button
+    if (!document.getElementById('waiter-fab')) {
+        const fab = document.createElement('button');
+        fab.id = 'waiter-fab';
+        fab.type = 'button';
+        fab.innerHTML = '<i class="fa-solid fa-bell-concierge"></i> Call Waiter';
+        fab.onclick = () => openWaiterSheet();
+        document.body.appendChild(fab);
     }
 }
 
+// ---- tiny bottom dialog used by Change Table and Call Waiter ----
+function kvDialog(html) {
+    let back = document.getElementById('kv-dialog-back');
+    if (!back) {
+        back = document.createElement('div');
+        back.id = 'kv-dialog-back';
+        back.className = 'kv-dialog-back';
+        back.addEventListener('click', (e) => { if (e.target === back) closeKvDialog(); });
+        back.innerHTML = '<div class="kv-dialog" id="kv-dialog"></div>';
+        document.body.appendChild(back);
+    }
+    document.getElementById('kv-dialog').innerHTML = html;
+    requestAnimationFrame(() => back.classList.add('open'));
+}
+window.closeKvDialog = function () {
+    const back = document.getElementById('kv-dialog-back');
+    if (back) back.classList.remove('open');
+};
+
+// Switch table or leave dine-in mode (the page reloads without ?table= so the scanned link cannot bring the old table back)
+window.openTableChooser = function () {
+    let chips = '';
+    for (let n = 1; n <= TableMode.max; n++) chips += `<button type="button" class="kv-chip ${String(n) === TableMode.number ? 'active' : ''}" onclick="changeTable(${n})">${n}</button>`;
+    kvDialog(`<h3>Change table</h3><p class="sub">You are at Table #${esc(TableMode.number)}. Pick your table number.</p>
+        <div class="kv-chip-row" style="margin-bottom:16px;">${chips}</div>
+        <button type="button" class="kv-opt ghost" onclick="exitDineIn()"><i class="fa-solid fa-right-from-bracket"></i> Exit dine-in (order for delivery / pickup)</button>`);
+};
+window.changeTable = function (n) {
+    if (TableMode.set(n)) location.replace(location.pathname);
+};
+window.exitDineIn = function () {
+    TableMode.clear();
+    location.replace(location.pathname);
+};
+
+// 🔔 CALL WAITER: 3 quick requests, 60 second cooldown, written to Firestore waiter_calls
+const WAITER_CD_KEY = 'kavya_waiter_cd';
+function waiterCooldownLeft() {
+    let t = 0;
+    try { t = parseInt(localStorage.getItem(WAITER_CD_KEY), 10) || 0; } catch (e) {}
+    return Math.max(0, Math.ceil((t + 60000 - Date.now()) / 1000));
+}
+window.openWaiterSheet = function () {
+    if (!TableMode.active) return;
+    const left = waiterCooldownLeft();
+    const opts = [['Call Waiter', 'fa-bell-concierge'], ['Request Water', 'fa-glass-water'], ['Ask for Bill', 'fa-receipt']];
+    kvDialog(`<h3>Table #${esc(TableMode.number)}</h3><p class="sub">${left ? `Your last request was sent. You can send another in ${left}s.` : 'What do you need? A waiter will come to your table.'}</p>
+        <div class="kv-opt-grid">${opts.map(o => `<button type="button" class="kv-opt" ${left ? 'disabled style="opacity:.45"' : ''} onclick="sendWaiterCall('${o[0]}')"><i class="fa-solid ${o[1]}"></i> ${o[0]}</button>`).join('')}</div>`);
+};
+window.sendWaiterCall = async function (type) {
+    if (!TableMode.active) return;
+    if (waiterCooldownLeft() > 0) { toast(`Please wait ${waiterCooldownLeft()}s before calling again`, 'error'); return; }
+    if (['Call Waiter', 'Request Water', 'Ask for Bill'].indexOf(type) < 0) return;
+    closeKvDialog();
+    try {
+        if (!(window.db && window.fbAddDoc && window.fbCollection)) throw new Error('Database not ready');
+        await window.fbAddDoc(window.fbCollection(window.db, 'waiter_calls'), {
+            tableNumber: TableMode.dbValue(),
+            requestType: type,
+            status: 'Pending',
+            timestamp: window.fbServerTimestamp()
+        });
+        try { localStorage.setItem(WAITER_CD_KEY, String(Date.now())); } catch (e) {}
+        toast(type === 'Ask for Bill' ? 'Bill requested. We are coming!' : type === 'Request Water' ? 'Water is on the way' : 'A waiter is coming to your table');
+    } catch (e) {
+        console.error('Waiter call failed:', e);
+        toast('Could not reach the restaurant. Please wave to a staff member.', 'error');
+    }
+};
+
 // 🏪 LIVE STORE SETTINGS (from the Admin Panel -> Settings). Falls back to the old fixed values.
-const StoreSettings = { isOpen: true, closedMessage: '', gstRate: null, deliveryFee: null, freeDeliveryThreshold: null, soldOut: [] };
+const StoreSettings = { isOpen: true, closedMessage: '', gstRate: null, deliveryFee: null, freeDeliveryThreshold: null, soldOut: [], autoClose: false, forceOpenUntil: 0, coupons: null };
+// open / closed right now (owner switch + optional shop hours). Menu browsing and table booking stay available when closed.
+function shop() { return KavyaRules.shopState(StoreSettings); }
 function cfgDefault(key, fallback) {
     return (typeof APP_CONFIG !== 'undefined' && APP_CONFIG[key] !== undefined) ? APP_CONFIG[key] : fallback;
 }
@@ -229,17 +316,30 @@ function renderStoreStatus() {
     const home = document.getElementById('home-page');
     if (!home) return;
     let bar = document.getElementById('closed-bar');
-    if (StoreSettings.isOpen === false) {
+    const st = shop();
+    if (!st.open) {
         if (!bar) {
             bar = document.createElement('div');
             bar.id = 'closed-bar';
             bar.className = 'z-closed-bar';
             home.insertBefore(bar, home.firstChild);
         }
-        bar.innerHTML = `<i class="fa-solid fa-moon"></i> ${esc(StoreSettings.closedMessage || 'We are closed right now. You can browse the menu, but ordering is paused.')}`;
+        bar.innerHTML = `<i class="fa-solid fa-moon"></i> ${esc(st.message)}`;
     } else if (bar) {
         bar.remove();
     }
+}
+
+// Live offer banner: only offers that are really backed by KavyaRules / the coupons the owner has switched on
+function paintOfferBanner() {
+    const t = document.getElementById('banner-offer-title');
+    const sEl = document.getElementById('banner-offer-sub');
+    if (!t || !sEl) return;
+    t.textContent = `FREE DELIVERY ON ₹${KavyaRules.freeAbove(StoreSettings)}+`;
+    const parts = [`EARN ${Math.round(APP_CONFIG.coin_earn_rate * 100)}% KAVYA COINS`];
+    const cp = KavyaRules.couponBanner(StoreSettings);
+    if (cp) parts.push(cp);
+    sEl.textContent = parts.join(' • ');
 }
 
 function applyStoreSettings(data) {
@@ -249,7 +349,11 @@ function applyStoreSettings(data) {
     StoreSettings.deliveryFee = (typeof data.deliveryFee === 'number') ? data.deliveryFee : null;
     StoreSettings.freeDeliveryThreshold = (typeof data.freeDeliveryThreshold === 'number') ? data.freeDeliveryThreshold : null;
     StoreSettings.soldOut = Array.isArray(data.soldOut) ? data.soldOut : [];
+    StoreSettings.autoClose = data.autoClose === true;
+    StoreSettings.forceOpenUntil = Number(data.forceOpenUntil) || 0;
+    StoreSettings.coupons = Array.isArray(data.coupons) ? data.coupons : null;
     renderStoreStatus();
+    paintOfferBanner();
     try { if (typeof menuItems !== 'undefined') renderMenu({ animate: false }); } catch (e) {}
     const cartPage = document.getElementById('cart-page');
     if (cartPage && cartPage.classList.contains('open')) { try { renderCartSheet(); } catch (e) {} }
@@ -280,6 +384,7 @@ async function initFirebase() {
         window.fbWhere = fs.where;
         window.fbOnSnapshot = fs.onSnapshot;
         window.fbDoc = fs.doc;
+        window.fbGetDoc = fs.getDoc;
         window.fbSetDoc = fs.setDoc;
         window.fbUpdateDoc = fs.updateDoc;
         console.log("🔥 Firebase DB Connected Successfully!");
@@ -292,7 +397,7 @@ async function initFirebase() {
         // Resume live reservation status if one is pending
         try { watchReservation(); } catch (e) {}
         // Clear finished / old orders from the live banner and credit coins once Delivered
-        try { watchActiveOrderSilently(); } catch (e) {}
+        try { OrderBook.migrate(); watchOrdersSilently(); } catch (e) {}
     } catch (e) {
         console.error("Firebase Engine Error:", e);
     }
@@ -306,16 +411,16 @@ class AuthManager {
         this.phone = localStorage.getItem('kavya_user_phone') || null;
         const savedCoins = parseInt(localStorage.getItem('kavya_coins'), 10);
         this.coins = Number.isFinite(savedCoins) && savedCoins >= 0 ? savedCoins : 50;
-        this.profilePic = localStorage.getItem('kavya_profile_pic') || "https://ui-avatars.com/api/?name=VIP&background=d4af37&color=000";
+        this.defaultPic = () => "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='#161412'/><circle cx='50' cy='50' r='47' fill='none' stroke='#D9A84E' stroke-width='3'/><text x='50' y='66' font-size='46' font-weight='800' text-anchor='middle' fill='#F2C97D' font-family='Georgia,serif'>K</text></svg>");
+        this.profilePic = localStorage.getItem('kavya_profile_pic') || "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='#161412'/><circle cx='50' cy='50' r='47' fill='none' stroke='#D9A84E' stroke-width='3'/><text x='50' y='66' font-size='46' font-weight='800' text-anchor='middle' fill='#F2C97D' font-family='Georgia,serif'>K</text></svg>");
     }
 
     login(name, phone) {
-        if (!name.trim() || phone.length !== 10) {
-            if(typeof UI !== 'undefined' && UI.showToast) {
-                UI.showToast("Please enter a valid Name & 10-digit Mobile number.", "error");
-            } else {
-                alert("Please enter a valid Name & 10-digit Mobile number.");
-            }
+        name = String(name || '').trim();
+        phone = String(phone || '').trim();
+        if (!name) { toast("Please enter your name.", "error"); return false; }
+        if (!KavyaRules.validPhone(phone)) {
+            toast("Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9).", "error");
             return false;
         }
         this.user = name;
@@ -334,8 +439,28 @@ class AuthManager {
     }
 
     logout() {
+        // everything is cleared as before, except the list of this phone's placed orders (so My Orders survives a re-login)
+        const keep = {};
+        try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('kavya_orders_') === 0) keep[k] = localStorage.getItem(k); } } catch (e) {}
         localStorage.clear();
+        try { Object.keys(keep).forEach(k => localStorage.setItem(k, keep[k])); } catch (e) {}
         location.reload();
+    }
+
+    // for customers who logged in earlier with a number that is not valid
+    updatePhone(phone) {
+        phone = String(phone || '').trim();
+        if (!KavyaRules.validPhone(phone)) { toast("Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9).", "error"); return false; }
+        try {
+            const oldKey = 'kavya_orders_' + (this.phone || 'guest');
+            const moved = localStorage.getItem(oldKey);
+            this.phone = phone;
+            localStorage.setItem('kavya_user_phone', phone);
+            if (moved) { localStorage.setItem('kavya_orders_' + phone, moved); localStorage.removeItem(oldKey); }
+        } catch (e) {}
+        toast("Mobile number updated");
+        renderAuthPage();
+        return true;
     }
 
     earnCoins(amount) {
@@ -447,61 +572,108 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAuthPage();
     checkDiningStatus(); // Shows Pending Dining Status if exists
 
-    // Show persistent tracking banner if order is active
-    try { showActiveOrderBanner(); } catch(e){}
-    // If the database never answers (offline), still drop an order banner older than 4 hours
-    setTimeout(() => {
-        try { const a = JSON.parse(localStorage.getItem('kavya_active_order') || 'null'); if (a && a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder(); } catch (e) {}
-    }, 10000);
+    // Show persistent tracking banner if an order is active (works for several orders at once)
+    try { OrderBook.migrate(); showActiveOrderBanner(); } catch(e){}
+    // If the database never answers (offline), orders older than 4 hours still drop out of the banner
+    setInterval(() => { try { showActiveOrderBanner(); } catch (e) {} }, 60000);
 
-    // 🚀 AUTO SLIDER LOGIC (Properly integrated here)
-    try {
-        let currentSlide = 0;
-        const slides = document.querySelectorAll('.slide');
-        if(slides.length > 0) {
-            setInterval(() => {
-                slides[currentSlide].classList.add('hidden-slide');
-                currentSlide = (currentSlide + 1) % slides.length;
-                slides[currentSlide].classList.remove('hidden-slide');
-            }, 3500);
-        }
-    } catch(e) { console.error("Slider Init Error", e); }
+    // hero banners are handled by ui.js (initHeroCarousel)
+    try { paintOfferBanner(); } catch(e){}
+    try { renderDiningForm(); } catch(e){}
+    // re-check shop hours every minute (auto-close / reopen)
+    setInterval(() => { try { renderStoreStatus(); const cp = document.getElementById('cart-page'); if (cp && cp.classList.contains('open')) renderCartSheet(); } catch (e) {} }, 60000);
 });
 
-// 📌 PERSISTENT ORDER BANNER LOGIC
+// 📚 ORDER BOOK: every order this phone placed (not just the latest one). Kept in localStorage per phone.
+// Orders are read one by one with getDoc / a single-document listener, so the database never needs a public "list".
+const STALE_ORDER_MS = 4 * 60 * 60 * 1000;   // 4 hours
+const ORDER_DONE = ['Delivered', 'Cancelled'];
+const OrderBook = {
+    key() { return 'kavya_orders_' + ((window.Auth && Auth.phone) || 'guest'); },
+    all() {
+        try { const a = JSON.parse(localStorage.getItem(this.key()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    },
+    save(list) { try { localStorage.setItem(this.key(), JSON.stringify(list.slice(0, 40))); } catch (e) {} },
+    add(entry) {
+        const list = this.all().filter(x => x.id !== entry.id);
+        list.unshift(entry);
+        this.save(list);
+    },
+    find(docId, id) { return this.all().find(x => (docId && x.docId === docId) || (id && x.id === id)); },
+    update(docId, patch) {
+        const list = this.all();
+        const e = list.find(x => x.docId === docId);
+        if (!e) return null;
+        Object.assign(e, patch);
+        this.save(list);
+        return e;
+    },
+    isDone(e) { return ORDER_DONE.indexOf(e.status) > -1; },
+    isStale(e) { return !!e.placedAt && Date.now() - e.placedAt > STALE_ORDER_MS; },
+    pending() { return this.all().filter(e => !this.isDone(e)); },                           // still waiting for a final status
+    active() { return this.all().filter(e => !this.isDone(e) && !this.isStale(e)); },       // shown in the tracking pill
+    // the old single "kavya_active_order" entry becomes part of the list
+    migrate() {
+        try {
+            const old = JSON.parse(localStorage.getItem('kavya_active_order') || 'null');
+            if (old && old.id && !this.find(old.docId, old.id)) {
+                this.add({ id: old.id, docId: old.docId || null, placedAt: old.placedAt || Date.now(), orderType: old.orderType || 'Delivery', tableNumber: old.tableNumber == null ? null : old.tableNumber, amount: old.amount || 0, method: old.method || '', status: 'Preparing', items: [] });
+            }
+            localStorage.removeItem('kavya_active_order');
+        } catch (e) {}
+    }
+};
+window.OrderBook = OrderBook;
+
+// compact copy of the order's items (name, size, spice, qty), enough to show it and to reorder it
+function compactItems(items) {
+    return (Array.isArray(items) ? items : []).slice(0, 30).map(i => ({ id: i.id, name: i.name, variant: i.variant, spice: i.spice || 'None', quantity: Number(i.quantity) || 1 }));
+}
+function itemsLine(items) {
+    return (Array.isArray(items) ? items : []).map(i => `${Number(i.quantity) || 1}x ${i.name}`).join(', ');
+}
+
+// 📌 floating "Track Order" pill (slim, dismissible, hidden on cart / dining / profile pages by CSS)
+function bannerSignature(act) { return act.map(e => e.id).sort().join(','); }
+window.dismissOrderBanner = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    try { sessionStorage.setItem('kavya_banner_dismissed', bannerSignature(OrderBook.active())); } catch (e) {}
+    showActiveOrderBanner();
+};
+window.openActiveOrders = function () {
+    const act = OrderBook.active();
+    if (act.length === 1) { launchLiveTracking(act[0].id, act[0].docId); return; }
+    openPage('login-page');
+    setTimeout(() => { const el = document.getElementById('my-orders'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 400);
+};
 window.showActiveOrderBanner = function() {
-    let orderStr = localStorage.getItem('kavya_active_order');
-    if(!orderStr) return;
-    
-    let order = JSON.parse(orderStr);
+    const act = OrderBook.active();
     let banner = document.getElementById('active-order-banner');
-    
-    if(!banner) {
+    let dismissed = '';
+    try { dismissed = sessionStorage.getItem('kavya_banner_dismissed') || ''; } catch (e) {}
+    if (!act.length || dismissed === bannerSignature(act)) {
+        if (banner) banner.remove();
+        document.body.classList.remove('has-banner');
+        return;
+    }
+    if (!banner) {
         banner = document.createElement('div');
         banner.id = 'active-order-banner';
-        // Placed just above the Zomato bottom navbar
-        banner.style.cssText = 'position:fixed; bottom:80px; left:15px; right:15px; background:linear-gradient(135deg, #00c6ff, #0072ff); color:#fff; padding:15px 20px; border-radius:16px; font-weight:800; display:flex; justify-content:space-between; align-items:center; z-index:999; box-shadow:0 8px 25px rgba(0, 114, 255, 0.4); cursor:pointer; font-size: 14px;';
-        
-        banner.onclick = () => {
-            let current = order;
-            try { current = JSON.parse(localStorage.getItem('kavya_active_order')) || order; } catch(e) {}
-            launchLiveTracking(current.id, current.docId);
-        };
         document.body.appendChild(banner);
     }
-
-    // 🪑 QR TABLE: show table number on the banner for dine-in orders
-    const isDineIn = order.tableNumber !== null && order.tableNumber !== undefined;
-    const tableTxt = isDineIn ? ` • Table ${esc(order.tableNumber)}` : '';
-
+    const one = act.length === 1 ? act[0] : null;
+    // 🪑 QR TABLE: show table number on the pill for dine-in orders
+    const isDineIn = one && one.tableNumber !== null && one.tableNumber !== undefined;
+    const text = one ? `Track Order ${esc(one.id)}${isDineIn ? ' • Table ' + esc(one.tableNumber) : ''}` : `${act.length} active orders • Track`;
+    const ico = one ? (isDineIn ? 'fa-utensils' : one.orderType === 'Pickup' ? 'fa-bag-shopping' : 'fa-motorcycle') : 'fa-layer-group';
     banner.innerHTML = `
-        <div style="display:flex; align-items:center; gap:10px;">
-            <div style="background:#fff; color:#0072ff; width:30px; height:30px; border-radius:50%; display:flex; justify-content:center; align-items:center;">
-                <i class="fa-solid ${isDineIn ? 'fa-utensils' : 'fa-motorcycle'}"></i>
-            </div> 
-            <span>Track Order ${esc(order.id)}${tableTxt}</span>
-        </div> 
-        <i class="fa-solid fa-chevron-right"></i>`;
+        <div class="tb-main" onclick="openActiveOrders()">
+            <span class="tb-ico"><i class="fa-solid ${ico}"></i></span>
+            <span class="tb-txt">${text}</span>
+            <i class="fa-solid fa-chevron-right" style="color:var(--z-gold);font-size:12px;"></i>
+        </div>
+        <button type="button" class="tb-x" aria-label="Hide" onclick="dismissOrderBanner(event)">&times;</button>`;
+    document.body.classList.add('has-banner');
     document.body.classList.toggle('has-minicart', Cart.items.length > 0);
 };
 
@@ -879,7 +1051,7 @@ function updateCartBadge() {
     } else {
         mini.classList.remove('show');
     }
-    document.body.classList.toggle('has-minicart', total > 0 && !!document.getElementById('active-order-banner'));
+    document.body.classList.toggle('has-minicart', total > 0);
 
     if (!badge) return;
     
@@ -887,7 +1059,7 @@ function updateCartBadge() {
         badge.classList.remove('hidden'); 
         badge.innerText = total; 
         const tab = document.querySelector('.z-cart-tab i');
-        if(tab) tab.style.color = 'var(--z-red)'; 
+        if(tab) tab.style.color = 'var(--z-gold)'; 
     } else { 
         badge.classList.add('hidden'); 
         const tab = document.querySelector('.z-cart-tab i');
@@ -956,8 +1128,8 @@ window.renderCartSheet = function() {
     const bill = currentBill();
     const mode = billMode();
 
-    if (StoreSettings.isOpen === false) {
-        c.innerHTML += `<div class="z-closed-bar" style="border-radius:12px; margin-bottom:16px;"><i class="fa-solid fa-moon"></i> ${esc(StoreSettings.closedMessage || 'We are closed right now. Ordering is paused.')}</div>`;
+    if (!shop().open) {
+        c.innerHTML += `<div class="z-closed-bar" style="border-radius:12px; margin-bottom:16px;"><i class="fa-solid fa-moon"></i> ${esc(shop().message)}</div>`;
     }
     const soldInCart = Cart.items.filter(i => isSoldOut(i.id));
     if (soldInCart.length) {
@@ -967,14 +1139,15 @@ window.renderCartSheet = function() {
     if (TableMode.active) {
         // 🪑 QR TABLE: replace Delivery Address + GPS block with a Table card
         c.innerHTML += `
-            <div style="background:rgba(212,175,55,0.08); padding:18px; border-radius:16px; margin-bottom:20px; border:1px dashed var(--z-gold); display:flex; align-items:center; gap:14px;">
+            <div style="background:rgba(217,168,78,0.08); padding:18px; border-radius:16px; margin-bottom:20px; border:1px dashed var(--z-gold); display:flex; align-items:center; gap:14px;">
                 <div style="background:var(--z-gold); color:#000; width:44px; height:44px; border-radius:50%; display:flex; justify-content:center; align-items:center; font-size:18px;">
                     <i class="fa-solid fa-chair"></i>
                 </div>
                 <div>
-                    <div style="color:#fff; font-weight:900; font-size:16px;">Dining at Table ${esc(TableMode.number)}</div>
+                    <div style="color:#fff; font-weight:900; font-size:16px;">Dining at Table #${esc(TableMode.number)}</div>
                     <div style="color:#888; font-size:12px; margin-top:2px;">Your food will be served at your table.</div>
                 </div>
+                <button type="button" class="kv-mini-btn" style="margin-left:auto;" onclick="openTableChooser()">Change</button>
             </div>
             <h4 style="color:#fff; margin-bottom:15px; font-weight:800;">Your Food</h4>
         `;
@@ -1000,13 +1173,13 @@ window.renderCartSheet = function() {
             <div style="background:#111; padding:18px; border-radius:16px; margin-bottom:20px; border:1px solid #222;">
                 <label style="color:#888; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
                     Delivery Address 
-                    <span style="color:var(--z-neon); cursor:pointer; font-weight:700;" onclick="requestHighAccuracyGPS()">
-                        <i class="fa-solid fa-location-crosshairs"></i> Get GPS
+                    <span style="color:var(--z-gold-light); cursor:pointer; font-weight:700;" onclick="requestHighAccuracyGPS()">
+                        <i class="fa-solid fa-location-crosshairs"></i> Use my location
                     </span>
                 </label>
                 <textarea id="cart-address" class="z-input mt-10" rows="2" placeholder="Enter complete address..." oninput="Cart.address=this.value">${esc(Cart.address)}</textarea>
                 <div id="gps-status-badge" style="font-size:11px; color:var(--z-green); margin-top:5px; font-weight:700; display:${Cart.gpsLink ? 'block' : 'none'};">
-                    <i class="fa-solid fa-satellite-dish"></i> GPS Coordinates Locked
+                    <i class="fa-solid fa-location-dot"></i> Delivery location saved
                 </div>
             </div>
             <h4 style="color:#fff; margin-bottom:15px; font-weight:800;">Your Food</h4>
@@ -1103,53 +1276,35 @@ window.renderCartSheet = function() {
 // kept for older callers: re-draws the bill after coins / coupon changes
 window.calculateFinalBill = function() { renderCartSheet(); };
 
-// 📍 REAL GPS TRACKING LOGIC
+// 📍 LOCATION (saves a Google Maps link for the rider)
 window.requestHighAccuracyGPS = function() {
-    if (!Auth.user) {
-        if(typeof UI !== 'undefined' && UI.showToast) {
-            UI.showToast("Please login to use GPS", "error");
-        }
-        return;
-    }
-    
-    if(typeof UI !== 'undefined' && UI.showToast) {
-        UI.showToast("📡 Connecting to Satellite GPS...");
-    }
-    
-    if ("geolocation" in navigator) {
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const lat = position.coords.latitude;
-                const lng = position.coords.longitude;
-                const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
-                
-                Cart.gpsLink = mapLink;
-                localStorage.setItem('kavya_gps', mapLink);
-                
-                const cartAdd = document.getElementById('cart-address');
-                if(cartAdd && cartAdd.value.trim() === '') {
-                    cartAdd.value = "GPS Location Pinned. Please add House/Flat No.";
-                }
-                
-                const badge = document.getElementById('gps-status-badge');
-                if(badge) badge.style.display = 'block';
-                
-                if(typeof UI !== 'undefined' && UI.showToast) {
-                    UI.showToast("📍 Location Locked! Map link generated for Admin.");
-                }
-            },
-            (error) => {
-                if(typeof UI !== 'undefined' && UI.showToast) {
-                    UI.showToast("GPS Error: Please enable location permissions.", "error");
-                }
-            },
-            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-    } else {
-        if(typeof UI !== 'undefined' && UI.showToast) {
-            UI.showToast("GPS not supported on this device", "error");
-        }
-    }
+    if (!Auth.user) { toast("Please login to use your location", "error"); return; }
+    if (!("geolocation" in navigator)) { toast("Location is not available on this device", "error"); return; }
+
+    toast("Finding your location...", "loading");
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
+
+            Cart.gpsLink = mapLink;
+            localStorage.setItem('kavya_gps', mapLink);
+
+            const cartAdd = document.getElementById('cart-address');
+            if (cartAdd && cartAdd.value.trim() === '') {
+                cartAdd.value = "Pinned location. Please add House / Flat No.";
+                Cart.address = cartAdd.value;
+            }
+
+            const badge = document.getElementById('gps-status-badge');
+            if (badge) badge.style.display = 'block';
+
+            toast("Delivery location saved");
+        },
+        () => { toast("Turn on location for faster delivery", "error"); },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
 };
 
 // 🚀 FIREBASE ORDER PUSH, LIVE TRACKING & DIRECT UPI TRIGGER
@@ -1158,8 +1313,14 @@ window.placeOrder = async function(method) {
     if (placingOrder) return; // stops double-tap duplicate orders
 
     // 🏪 Restaurant closed from the Admin Panel
-    if (StoreSettings.isOpen === false) {
-        toast(StoreSettings.closedMessage || "We are closed right now. Please order later.", "error");
+    if (!shop().open) {
+        toast(shop().message, "error");
+        return;
+    }
+    // 📱 a real Indian mobile number is needed to deliver / call the customer
+    if (!KavyaRules.validPhone(Auth.phone)) {
+        toast("Please update your mobile number to place an order.", "error");
+        openPage('login-page');
         return;
     }
     // 🚫 Dish sold out after it was added to the cart
@@ -1268,16 +1429,20 @@ window.placeOrder = async function(method) {
     if (coinsUsed > 0) Auth.deductCoins(coinsUsed);
     BillUI.coupon = ''; BillUI.useCoins = false;
 
-    // 🔥 SAVE ACTIVE ORDER TO LOCALSTORAGE FOR PERSISTENT BANNER
-    localStorage.setItem('kavya_active_order', JSON.stringify({
-        id: orderId, 
+    // 🔥 ADD TO THE ORDER BOOK: a second order never replaces the first one
+    OrderBook.add({
+        id: orderId,
         docId: savedDocId,
-        amount: finalTotal, 
+        amount: finalTotal,
         method: method,
         orderType: orderType,
         tableNumber: tableNumber,
-        placedAt: Date.now()
-    }));
+        placedAt: Date.now(),
+        status: 'Preparing',
+        items: compactItems(orderItems)
+    });
+    try { sessionStorage.removeItem('kavya_banner_dismissed'); } catch (e) {}
+    watchOrdersSilently();
 
     Cart.clearCart();
     setupTopHeader();
@@ -1305,11 +1470,9 @@ window.placeOrder = async function(method) {
 // ⏱️ REAL-TIME LIVE ORDER TRACKING SCREEN (SYNCED WITH FIREBASE)
 let trackUnsub = null;
 
-function clearActiveOrder() {
-    localStorage.removeItem('kavya_active_order');
-    const banner = document.getElementById('active-order-banner');
-    if (banner) banner.remove();
-    document.body.classList.remove('has-minicart');
+function repaintOrderViews() {
+    try { showActiveOrderBanner(); } catch (e) {}
+    try { const mo = document.getElementById('my-orders'); if (mo) renderMyOrders(false); } catch (e) {}
 }
 
 // 🔔 Tells the restaurant's phone app about a new order / table request.
@@ -1328,7 +1491,6 @@ function notifyAdmin(type, id) {
 
 // 🪙 Coins are credited only when the order reaches Delivered (3% of the food value), once per order.
 // If the restaurant cancels, coins the customer redeemed are given back (once).
-const STALE_ORDER_MS = 4 * 60 * 60 * 1000;   // 4 hours
 function onceFor(key, id) {
     let list = [];
     try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
@@ -1341,8 +1503,6 @@ function onceFor(key, id) {
 function handleOrderUpdate(order, docId) {
     if (!order) return;
     const key = docId || order.orderId;
-    let active = null;
-    try { active = JSON.parse(localStorage.getItem('kavya_active_order') || 'null'); } catch (e) {}
 
     if (order.status === 'Delivered' && key && onceFor('kavya_coins_credited', key)) {
         const items = Array.isArray(order.items) ? order.items : [];
@@ -1360,30 +1520,28 @@ function handleOrderUpdate(order, docId) {
         if (back > 0) { Auth.earnCoins(back); setupTopHeader(); toast(`${back} Kavya Coins returned to your wallet`); }
     }
 
-    // Finished or old orders must never stay in the live banner
-    const done = order.status === 'Delivered' || order.status === 'Cancelled';
-    const placedAt = (active && active.placedAt) || (order.timestamp && order.timestamp.toMillis ? order.timestamp.toMillis() : 0);
-    const stale = placedAt && (Date.now() - placedAt > STALE_ORDER_MS);
-    if (active && (done || stale) && (!active.docId || active.docId === docId || active.id === order.orderId)) {
-        clearActiveOrder();
-        if (silentUnsub) { try { silentUnsub(); } catch (e) {} silentUnsub = null; }
+    // keep this order's entry in the book up to date; a finished order leaves the tracking pill at once
+    if (docId) {
+        const patch = { status: order.status || 'Preparing' };
+        if (Array.isArray(order.items) && order.items.length) patch.items = compactItems(order.items);
+        if (order.totalAmount) patch.amount = order.totalAmount;
+        OrderBook.update(docId, patch);
+        if (ORDER_DONE.indexOf(order.status) > -1 && orderUnsubs[docId]) { try { orderUnsubs[docId](); } catch (e) {} delete orderUnsubs[docId]; }
     }
+    repaintOrderViews();
 }
-let silentUnsub = null;
-function watchActiveOrderSilently() {
-    let a = null;
-    try { a = JSON.parse(localStorage.getItem('kavya_active_order') || 'null'); } catch (e) {}
-    if (!a) return;
-    if (!a.docId || !window.db || !window.fbDoc || !window.fbOnSnapshot) {
-        if (a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder();
-        return;
-    }
-    if (silentUnsub) { try { silentUnsub(); } catch (e) {} }
-    silentUnsub = window.fbOnSnapshot(window.fbDoc(window.db, 'orders', a.docId), (snap) => {
-        if (snap.exists()) handleOrderUpdate(snap.data(), a.docId);
-        else if (a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder();
-    }, () => {
-        if (a.placedAt && Date.now() - a.placedAt > STALE_ORDER_MS) clearActiveOrder();
+
+// one quiet single-document listener per unfinished order (credits coins / refunds / clears the pill)
+const orderUnsubs = {};
+function watchOrdersSilently() {
+    if (!window.db || !window.fbDoc || !window.fbOnSnapshot) return;
+    OrderBook.pending().slice(0, 10).forEach((e) => {
+        if (!e.docId || orderUnsubs[e.docId]) return;
+        try {
+            orderUnsubs[e.docId] = window.fbOnSnapshot(window.fbDoc(window.db, 'orders', e.docId), (snap) => {
+                if (snap.exists()) handleOrderUpdate(snap.data(), e.docId);
+            }, () => {});
+        } catch (err) { console.error('Order watch error:', err); }
     });
 }
 
@@ -1412,6 +1570,7 @@ function trackingHTML(order) {
     const tableHeaderTxt = hasTable ? ` • Table ${esc(order.tableNumber)}` : '';
 
     const thirdLabel = dine ? 'Ready to Serve' : pickup ? 'Ready for Pickup' : 'On the Way';
+    const docKey = order.__docId || null;
     const statusText = cancelled ? 'Cancelled'
         : delivered ? (dine ? 'Served' : pickup ? 'Picked Up' : 'Delivered')
         : out ? (dine ? 'Ready to Serve' : pickup ? 'Ready for Pickup' : 'Out for Delivery')
@@ -1448,24 +1607,30 @@ function trackingHTML(order) {
             ${itemsHtml}
         </div>`;
 
-    // 🔐 4-digit delivery PIN: shown while the rider is on the way (home delivery only)
-    const otpCard = (out && !dine && !pickup && order.deliveryOtp) ? `
+    // 🔐 4-digit PIN: home delivery (rider is on the way) AND self-pickup (order is ready at the counter)
+    const otpCard = (out && !dine && order.deliveryOtp) ? `
         <div class="z-otp-card">
-            <div class="z-otp-label">Delivery PIN - share with the rider</div>
+            <div class="z-otp-label">${pickup ? 'Pickup PIN - show it at the counter' : 'Delivery PIN - share with the rider'}</div>
             <div class="z-otp-digits">${String(order.deliveryOtp).split('').map(d => `<span>${esc(d)}</span>`).join('')}</div>
-            <div class="z-otp-hint">Give this PIN only when your food reaches you.</div>
+            <div class="z-otp-hint">${pickup ? 'Tell this PIN when you collect your order.' : 'Give this PIN only when your food reaches you.'}</div>
         </div>` : '';
 
     const cancelledItems = cancelled ? `<div style="background:#111; border-radius:20px; padding:20px; border:1px solid #222; margin-bottom:20px;">${itemsHtml}</div>` : '';
     const done = delivered || cancelled;
 
+    // several orders running: quick switch between them
+    const act = OrderBook.active();
+    const switcher = act.length > 1 ? `<div class="kv-switch">${act.map(e => `<button type="button" class="${e.id === order.orderId ? 'on' : ''}" onclick="launchLiveTracking('${esc(e.id)}', ${e.docId ? `'${esc(e.docId)}'` : 'null'})">${esc(e.id)}</button>`).join('')}</div>` : '';
+    const phoneTel = String((typeof APP_CONFIG !== 'undefined' && APP_CONFIG.admin_phone) || '').replace(/[^+\d]/g, '');
+
     return `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-            <i class="fa-solid fa-arrow-left" style="color:#fff; font-size:24px; cursor:pointer;" onclick="document.getElementById('live-tracking-screen').style.display='none'"></i>
-            <span style="color:var(--z-gold); font-weight:800;">Order ${esc(order.orderId)}${tableHeaderTxt}</span>
-            <i class="fa-solid fa-headset" style="color:#fff; font-size:20px;"></i>
+        <div class="kv-track-head">
+            <i class="fa-solid fa-arrow-left ico" onclick="document.getElementById('live-tracking-screen').style.display='none'" role="button" aria-label="Back"></i>
+            <span class="ttl">Order ${esc(order.orderId)}${tableHeaderTxt}</span>
+            <a class="ico" href="tel:${esc(phoneTel)}" aria-label="Call the restaurant"><i class="fa-solid fa-headset"></i></a>
         </div>
-        
+        ${switcher}
+
         <div style="text-align:center; margin-bottom:20px;">
             ${hero}
             <h2 style="color:#fff; font-weight:900; margin:0;">${title}</h2>
@@ -1490,14 +1655,14 @@ function trackingHTML(order) {
 
 window.launchLiveTracking = function(orderId, docId) {
     if (!docId) {
-        try { docId = (JSON.parse(localStorage.getItem('kavya_active_order') || '{}') || {}).docId || null; } catch (e) {}
+        try { const f = OrderBook.find(null, orderId); docId = f ? f.docId : null; } catch (e) {}
     }
 
     let trackScreen = document.getElementById('live-tracking-screen');
     if(!trackScreen) {
         trackScreen = document.createElement('div');
         trackScreen.id = 'live-tracking-screen';
-        trackScreen.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:#050505; z-index:999999; overflow-y:auto; padding:20px; display:none; flex-direction:column;';
+        trackScreen.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:#0B0A09; z-index:999999; overflow-y:auto; padding:20px; display:none; flex-direction:column;';
         document.body.appendChild(trackScreen);
     }
     
@@ -1566,6 +1731,8 @@ window.openPage = function(id) {
         }
         renderCartSheet(); 
     }
+    if (id === 'dining-page') { try { renderDiningForm(); } catch (e) {} }
+    if (id === 'login-page') { try { renderAuthPage(); } catch (e) {} }
     const p = document.getElementById(id);
     if (p) { 
         p.style.display = 'block'; 
@@ -1583,15 +1750,57 @@ window.closePage = function(id) {
 };
 
 // 👨‍👩‍👧‍👦 DINING RESERVATION SYSTEM (WITH FIREBASE & STATUS PENDING)
+const DiningUI = { slot: '', seat: '' };
+const LUNCH_SLOTS = ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00'];
+const DINNER_SLOTS = ['19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'];
+const SEATING = ['Family Hall', 'Window', 'Celebration'];
+function slotLabel(t) { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; }
+function futureSlots(list) {
+    const now = new Date(); const nowMin = now.getHours() * 60 + now.getMinutes();
+    return list.filter(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m > nowMin + 10; });   // at least 10 minutes ahead
+}
+window.renderDiningForm = function () {
+    const f = document.getElementById('dining-form');
+    if (!f) return;
+    const lunch = futureSlots(LUNCH_SLOTS), dinner = futureSlots(DINNER_SLOTS);
+    if (DiningUI.slot && lunch.concat(dinner).indexOf(DiningUI.slot) < 0) DiningUI.slot = '';
+    const slotChips = (list, empty) => list.length
+        ? `<div class="kv-chip-row">${list.map(t => `<button type="button" class="kv-chip ${t === DiningUI.slot ? 'active' : ''}" data-slot="${t}" onclick="pickSlot('${t}')">${slotLabel(t)}</button>`).join('')}</div>`
+        : `<div class="kv-empty-slots">${empty}</div>`;
+    f.innerHTML = `
+        <h4 class="z-section-title" style="padding: 20px 20px 14px;">Reserve a Table</h4>
+        <div class="z-card kv-book" style="margin: 0 20px;">
+            <h4>Number of guests <small>up to 12</small></h4>
+            <div class="kv-chip-row">${[2, 4, 6, 8, 10, 12].map(n => `<button type="button" class="kv-chip ${n === tableGuests ? 'active' : ''}" data-guests="${n}" onclick="pickGuests(${n})">${n}</button>`).join('')}</div>
+            <h4>Time slot <small>today</small></h4>
+            <div class="kv-slot-title">Lunch</div>
+            ${slotChips(lunch, 'No more lunch slots today.')}
+            <div class="kv-slot-title">Dinner</div>
+            ${slotChips(dinner, 'No more dinner slots today. Please call us for another day.')}
+            <h4>Seating preference <small>optional</small></h4>
+            <div class="kv-chip-row">${SEATING.map(x => `<button type="button" class="kv-chip ${x === DiningUI.seat ? 'active' : ''}" data-seat="${x}" onclick="pickSeat('${x}')">${x}</button>`).join('')}</div>
+            <button class="z-gold-btn mt-20" onclick="reserveTable(this)">Confirm Reservation</button>
+        </div>`;
+};
+window.pickGuests = function (n) {
+    tableGuests = Math.max(1, Math.min(12, n));
+    document.querySelectorAll('#dining-form [data-guests]').forEach(b => b.classList.toggle('active', Number(b.getAttribute('data-guests')) === tableGuests));
+};
+window.pickSlot = function (t) {
+    DiningUI.slot = t;
+    document.querySelectorAll('#dining-form [data-slot]').forEach(b => b.classList.toggle('active', b.getAttribute('data-slot') === t));
+};
+window.pickSeat = function (x) {
+    DiningUI.seat = DiningUI.seat === x ? '' : x;      // tap again to clear
+    document.querySelectorAll('#dining-form [data-seat]').forEach(b => b.classList.toggle('active', b.getAttribute('data-seat') === DiningUI.seat));
+};
+// kept for older callers
 window.updateGuests = function(v) {
     tableGuests += v;
     if (tableGuests < 1) tableGuests = 1;
     if (tableGuests > 12) { tableGuests = 12; toast('For more than 12 guests please call the restaurant.', 'error'); }
-    
     const gc = document.getElementById('guest-count');
-    if (gc) {
-        gc.innerText = `${tableGuests} Guests`;
-    }
+    if (gc) gc.innerText = `${tableGuests} Guests`;
 };
 
 window.reserveTable = async function(btnArg) {
@@ -1599,15 +1808,16 @@ window.reserveTable = async function(btnArg) {
         if(typeof UI !== 'undefined' && UI.showToast) UI.showToast("Login required for reservation!", "error"); 
         return openPage('login-page'); 
     }
-    
-    const timeInput = document.querySelector('input[type="time"]');
-    const time = timeInput ? timeInput.value : "19:30";
+    if (!KavyaRules.validPhone(Auth.phone)) { toast("Please update your mobile number to book a table.", "error"); return openPage('login-page'); }
+
+    const time = DiningUI.slot;
     if (!/^\d{2}:\d{2}$/.test(time)) { toast("Please choose a time slot.", "error"); return; }
     // the booking is for today: the slot must still be ahead of us
     const now = new Date();
     const [hh, mm] = time.split(':').map(Number);
-    if (hh * 60 + mm <= now.getHours() * 60 + now.getMinutes()) { toast("Please choose a time later than now.", "error"); return; }
+    if (hh * 60 + mm <= now.getHours() * 60 + now.getMinutes()) { toast("Please choose a time later than now.", "error"); renderDiningForm(); return; }
     const resId = 'RES' + Math.floor(Math.random() * 90000 + 10000);
+    const seat = SEATING.indexOf(DiningUI.seat) > -1 ? DiningUI.seat : '';
     
     // UI Feedback immediately
     const btn = (btnArg && btnArg.nodeType === 1) ? btnArg : (window.event && window.event.currentTarget);
@@ -1619,47 +1829,39 @@ window.reserveTable = async function(btnArg) {
 
     try {
         let docId = null;
+        const payload = {
+            reservationId: resId,
+            customer: Auth.user,
+            phone: Auth.phone,
+            guests: tableGuests,
+            time: time,
+            status: 'Pending',
+            timestamp: window.fbServerTimestamp ? window.fbServerTimestamp() : null
+        };
+        if (seat) payload.seatingPreference = seat;
         if (window.db && window.fbDoc && window.fbSetDoc) {
             const ref = window.fbDoc(window.fbCollection(window.db, "reservations"));
             docId = ref.id;
-            await window.fbSetDoc(ref, {
-                reservationId: resId,
-                customer: Auth.user,
-                phone: Auth.phone,
-                guests: tableGuests,
-                time: time,
-                status: 'Pending',
-                timestamp: window.fbServerTimestamp()
-            });
+            await window.fbSetDoc(ref, payload);
         } else if (window.db && window.fbAddDoc) {
-            const ref = await window.fbAddDoc(window.fbCollection(window.db, "reservations"), {
-                reservationId: resId,
-                customer: Auth.user,
-                phone: Auth.phone,
-                guests: tableGuests,
-                time: time,
-                status: 'Pending',
-                timestamp: window.fbServerTimestamp()
-            });
+            const ref = await window.fbAddDoc(window.fbCollection(window.db, "reservations"), payload);
             docId = ref.id;
+        } else {
+            throw new Error('Database not ready');
         }
         
         notifyAdmin('reservation', docId);     // non-blocking: rings the admin phone
 
         // Save to local storage to show status
-        localStorage.setItem('kavya_dining_status', JSON.stringify({ id: resId, docId: docId, guests: tableGuests, time: time, status: 'Pending Confirmation ⏳', state: 'Pending', note: '' }));
+        localStorage.setItem('kavya_dining_status', JSON.stringify({ id: resId, docId: docId, guests: tableGuests, time: time, seat: seat, status: 'Pending Confirmation ⏳', state: 'Pending', note: '' }));
         window.checkDiningStatus();
         watchReservation();
         
-        if(typeof UI !== 'undefined' && UI.showToast) UI.showToast("Table request sent! Awaiting Admin approval.");
+        toast("Table request sent! Awaiting confirmation.");
     } catch(e) {
         console.error("Reservation Error:", e);
-        if(typeof UI !== 'undefined' && UI.showToast) UI.showToast("Network error. Could not book table.", "error");
-    } finally {
-        if (btn) {
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-        }
+        toast("Network error. Could not book table.", "error");
+        if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
     }
 };
 
@@ -1695,26 +1897,25 @@ window.checkDiningStatus = function() {
     if (resStr && diningBody) {
         const res = JSON.parse(resStr);
         const finished = res.state === 'Confirmed' || res.state === 'Cancelled';
-        const statusColor = res.state === 'Confirmed' ? 'var(--z-green)' : res.state === 'Cancelled' ? 'var(--z-red)' : 'var(--z-neon)';
-        const helper = res.state === 'Confirmed' ? 'See you soon at Kavya!' : res.state === 'Cancelled' ? 'Sorry, we could not take this booking. Please try another time.' : 'We will notify you once confirmed by the restaurant.';
-        // Replace the booking form with a status card
+        const tickCls = res.state === 'Confirmed' ? 'ok' : res.state === 'Cancelled' ? 'bad' : '';
+        const tickIco = res.state === 'Confirmed' ? 'fa-check' : res.state === 'Cancelled' ? 'fa-xmark' : 'fa-hourglass-half';
+        const statusColor = res.state === 'Confirmed' ? 'var(--z-green)' : res.state === 'Cancelled' ? 'var(--z-red)' : 'var(--z-gold-light)';
+        const helper = res.state === 'Confirmed' ? 'See you soon at Kavya!' : res.state === 'Cancelled' ? 'Sorry, we could not take this booking. Please try another time.' : 'We will notify you here as soon as the restaurant confirms.';
+        // Replace the booking form with a confirmation card
         diningBody.innerHTML = `
             <h4 class="z-section-title" style="padding: 20px;">Your Reservation</h4>
-            <div class="z-card" style="margin: 0 20px; background: rgba(212,175,55,0.1); border: 1px dashed var(--z-gold);">
-                <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-                    <span style="color:#888; font-size:12px;">Booking ID</span>
-                    <span style="color:#fff; font-weight:800;">${esc(res.id)}</span>
+            <div class="z-card kv-confirm-card" style="margin: 0 20px;">
+                <div class="tick ${tickCls}"><i class="fa-solid ${tickIco}"></i></div>
+                <h3 style="color:${statusColor}; margin:0; font-size:17px;">${esc(res.status)}</h3>
+                <p style="color:var(--z-muted); font-size:12.5px; margin:6px 0 14px;">${esc(helper)}</p>
+                ${res.note ? `<p style="color:var(--z-gold-light); font-size:13px; font-weight:700; margin:0 0 12px;">“${esc(res.note)}”</p>` : ''}
+                <div style="text-align:left;">
+                    <div class="kv-row"><span>Booking ID</span><b>${esc(res.id)}</b></div>
+                    <div class="kv-row"><span>Guests</span><b>${esc(res.guests)}</b></div>
+                    <div class="kv-row"><span>Time (today)</span><b>${esc(/^\d{2}:\d{2}$/.test(res.time) ? slotLabel(res.time) : res.time)}</b></div>
+                    ${res.seat ? `<div class="kv-row"><span>Seating</span><b>${esc(res.seat)}</b></div>` : ''}
                 </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-                    <span style="color:#888; font-size:12px;">Guests & Time</span>
-                    <span style="color:#fff; font-weight:800;">${esc(res.guests)} Guests at ${esc(res.time)}</span>
-                </div>
-                <div style="margin-top:20px; padding:15px; background:#111; border-radius:12px; text-align:center;">
-                    <h3 style="color:${statusColor}; margin:0; font-size:16px;">${esc(res.status)}</h3>
-                    <p style="color:#888; font-size:12px; margin-top:5px;">${esc(helper)}</p>
-                    ${res.note ? `<p style="color:var(--z-gold); font-size:13px; font-weight:700; margin-top:8px;">“${esc(res.note)}”</p>` : ''}
-                </div>
-                <button class="z-input mt-20" style="background:#222; border:none; font-weight:800; cursor:pointer;" onclick="cancelReservation()">${finished ? 'Book Another Table' : 'Cancel Request'}</button>
+                <button class="z-input mt-20" style="background:#1a1714; border:1px solid var(--z-hairline); font-weight:800; cursor:pointer; margin-bottom:0;" onclick="cancelReservation()">${finished ? 'Book Another Table' : 'Cancel Request'}</button>
             </div>
         `;
     }
@@ -1733,42 +1934,126 @@ window.cancelReservation = async function() {
     location.reload(); // Reload to show the booking form again
 };
 
+// 🧾 MY ORDERS (live + past) with 1-tap Reorder
+function orderStatusText(e) {
+    const dine = e.tableNumber !== null && e.tableNumber !== undefined;
+    const pickup = e.orderType === 'Pickup';
+    if (e.status === 'Cancelled') return ['Cancelled', 'bad'];
+    if (e.status === 'Delivered') return [dine ? 'Served' : pickup ? 'Picked Up' : 'Delivered', 'ok'];
+    if (e.status === 'Out for Delivery') return [dine ? 'Ready to Serve' : pickup ? 'Ready for Pickup' : 'Out for Delivery', ''];
+    return ['Preparing', ''];
+}
+function myOrdersHTML() {
+    const list = OrderBook.all().slice(0, 15);
+    if (!list.length) return `<h4>My Orders</h4><div class="kv-order" style="text-align:center;color:var(--z-muted);font-size:13px;">Your orders will show here.</div>`;
+    return `<h4>My Orders</h4>` + list.map(e => {
+        const [label, cls] = orderStatusText(e);
+        const live = !OrderBook.isDone(e) && !OrderBook.isStale(e);
+        const when = e.placedAt ? new Date(e.placedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+        const where = e.tableNumber !== null && e.tableNumber !== undefined ? `Table ${e.tableNumber}` : e.orderType === 'Pickup' ? 'Self-Pickup' : 'Delivery';
+        return `<div class="kv-order">
+            <div class="top"><div><div class="id">${esc(e.id)}</div><div class="when">${esc(when)} • ${esc(where)}</div></div><span class="kv-badge ${cls}">${esc(label)}</span></div>
+            <div class="items">${esc(itemsLine(e.items) || 'Order details')}</div>
+            <div class="foot"><span class="amt">₹${esc(e.amount)}</span><span style="display:flex; gap:8px;">
+                ${live ? `<button type="button" class="kv-mini-btn" onclick="launchLiveTracking('${esc(e.id)}', ${e.docId ? `'${esc(e.docId)}'` : 'null'})">Track</button>` : ''}
+                <button type="button" class="kv-mini-btn solid" onclick="reorder('${esc(e.id)}')">Reorder</button></span></div>
+        </div>`;
+    }).join('');
+}
+// refresh = true also re-reads every order once with getDoc (single reads only, never a list)
+window.renderMyOrders = async function (refresh) {
+    const box = document.getElementById('my-orders');
+    if (!box) return;
+    box.innerHTML = myOrdersHTML();
+    if (refresh === false || !window.db || !window.fbGetDoc || !window.fbDoc) return;
+    const list = OrderBook.all().slice(0, 15).filter(e => e.docId);
+    let changed = false;
+    await Promise.all(list.map(async (e) => {
+        try {
+            const snap = await window.fbGetDoc(window.fbDoc(window.db, 'orders', e.docId));
+            if (snap.exists()) {
+                const o = snap.data();
+                const patch = { status: o.status || e.status, amount: o.totalAmount || e.amount };
+                if (Array.isArray(o.items) && o.items.length) patch.items = compactItems(o.items);
+                if (patch.status !== e.status || (patch.items && !e.items.length)) { OrderBook.update(e.docId, patch); changed = true; }
+                if (ORDER_DONE.indexOf(o.status) > -1) handleOrderUpdate(o, e.docId);
+            }
+        } catch (err) {}
+    }));
+    if (changed) { const b = document.getElementById('my-orders'); if (b) b.innerHTML = myOrdersHTML(); showActiveOrderBanner(); }
+};
+
+// Reorder: prices come from the live menu; dishes that are removed / sold out / have no such size are skipped
+window.reorder = function (orderId) {
+    const e = OrderBook.find(null, orderId);
+    if (!e || !Array.isArray(e.items) || !e.items.length) { toast("Sorry, this order's items are not available to reorder.", "error"); return; }
+    if (!Auth.user) { openPage('login-page'); return; }
+    let added = 0, skipped = [];
+    e.items.forEach((it) => {
+        const m = (typeof menuItems !== 'undefined') ? menuItems.find(x => x.id === it.id) : null;
+        if (!m || isSoldOut(m.id)) { skipped.push(it.name); return; }
+        let size = 'Regular', price = m.price;
+        if (m.variants && m.variants.length) {
+            const v = m.variants.find(x => x.size === it.variant);
+            if (!v) { skipped.push(it.name); return; }
+            size = v.size; price = v.price;
+        }
+        const spice = m.needsSpice ? (SPICE_LEVELS.some(x => x.value === it.spice) ? it.spice : 'Mild') : 'None';
+        for (let k = 0; k < Math.max(1, Math.min(20, Number(it.quantity) || 1)); k++) Cart.addItem(m, size, price, spice);
+        added++;
+    });
+    updateCartBadge();
+    renderMenu({ animate: false });
+    if (!added) { toast("None of these dishes are available right now.", "error"); return; }
+    toast(skipped.length ? `Added ${added} item(s). Not available now: ${skipped.join(', ')}` : `${added} item(s) added to your cart`);
+    closePage('login-page');
+    setTimeout(() => openPage('cart-page'), 250);
+};
+
 function renderAuthPage() {
     const c = document.getElementById('auth-container');
     if (!c) return;
     
     if (Auth.user) {
         const progress = Math.min((Auth.coins/500)*100, 100);
+        const badPhone = !KavyaRules.validPhone(Auth.phone);
         c.innerHTML = `
             <div style="text-align:center;">
                 <div style="width:110px; height:110px; margin:0 auto 15px; position:relative;">
-                    <img src="${esc(Auth.profilePic)}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; border:3px solid var(--z-neon);">
+                    <img src="${esc(Auth.profilePic)}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; border:3px solid var(--z-gold);" onerror="this.onerror=null;this.src=Auth.defaultPic()">
+                    <span style="position:absolute; right:-4px; bottom:-4px;"><img class="kv-logo" src="images/logo.png" alt="" data-emblem="sm" onerror="kvLogoFail(this)"></span>
                 </div>
                 <h3 style="color:#fff; font-size:22px; font-weight:800;">${esc(Auth.user)}</h3>
                 <p style="color:#888; font-size:13px; font-weight:600;">+91 ${esc(Auth.phone)}</p>
+                ${badPhone ? `<div class="z-note warn" style="margin-top:14px;text-align:left;">This mobile number is not valid. Please enter your correct 10-digit number so we can reach you.
+                    <div class="z-coupon-row" style="margin-top:10px;"><input id="fix-phone" class="z-input" style="text-transform:none;" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,10)"><button type="button" onclick="Auth.updatePhone(document.getElementById('fix-phone').value)">Save</button></div></div>` : ''}
                 
-                <div style="background:linear-gradient(145deg, #111, #1a1a1a); border:1px solid #333; border-radius:24px; padding:25px; text-align:left; margin-top:25px; box-shadow:0 15px 35px rgba(0,0,0,0.6);">
+                <div style="background:linear-gradient(145deg, #161412, #1d1810); border:1px solid var(--z-hairline); border-radius:24px; padding:25px; text-align:left; margin-top:25px; box-shadow:0 15px 35px rgba(0,0,0,0.6);">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <h4 style="color:var(--z-gold); margin:0; font-size:18px;"><i class="fa-solid fa-coins"></i> DineCoins</h4>
-                        <span style="font-size:28px; color:var(--z-neon); font-weight:900;">${Auth.coins}</span>
+                        <h4 style="color:var(--z-gold); margin:0; font-size:18px;"><i class="fa-solid fa-coins"></i> Kavya Coins</h4>
+                        <span style="font-size:28px; color:var(--z-gold-light); font-weight:900;">${Auth.coins}</span>
                     </div>
-                    <div style="background:#000; border-radius:10px; height:12px; width:100%; overflow:hidden; margin:18px 0 8px; border:1px solid #222;">
-                        <div style="background:linear-gradient(90deg, var(--z-red), var(--z-neon)); height:100%; width:${progress}%"></div>
+                    <div style="background:#0B0A09; border-radius:10px; height:12px; width:100%; overflow:hidden; margin:18px 0 8px; border:1px solid var(--z-hairline);">
+                        <div style="background:linear-gradient(90deg, var(--z-gold-deep), var(--z-gold-light)); height:100%; width:${progress}%"></div>
                     </div>
                     <p style="font-size:12px; color:#888; font-weight:600;">Reach 500 Coins for a FREE VIP Biryani!</p>
                 </div>
+
+                <div class="kv-orders" id="my-orders">${myOrdersHTML()}</div>
                 
-                <button class="z-primary-btn mt-25" style="background:#1a1a1a; border:1px solid #333; color:#fff;" onclick="Auth.logout()">Logout Safely</button>
+                <button class="z-primary-btn mt-25" style="background:#1a1714; border:1px solid var(--z-hairline); color:#fff; box-shadow:none;" onclick="Auth.logout()">Logout Safely</button>
             </div>`;
+        renderMyOrders(true);
     } else {
         c.innerHTML = `
-            <div style="text-align:center; margin-bottom:50px; margin-top:30px;">
+            <div style="text-align:center; margin-bottom:40px; margin-top:20px;">
+                <img class="kv-logo kv-logo-lg" src="images/logo.png" alt="Kavya Family Restaurant" data-emblem="lg" onerror="kvLogoFail(this)">
                 <h1 class="z-brand-3d">KAVYA</h1>
-                <p style="color:var(--z-neon); font-size:14px; font-weight:800; letter-spacing:2px; margin-top:5px;">VIP LOGIN REQUIRED</p>
+                <p style="color:var(--z-gold-light); font-size:13px; font-weight:800; letter-spacing:2px; margin-top:5px;">LOGIN TO ORDER</p>
             </div>
-            <input type="text" id="user-name" class="z-input" placeholder="Enter Full Name">
-            <input type="tel" id="user-phone" class="z-input" placeholder="Enter 10-Digit Mobile" maxlength="10">
+            <input type="text" id="user-name" class="z-input" placeholder="Enter Full Name" autocomplete="name">
+            <input type="tel" id="user-phone" class="z-input" placeholder="Enter 10-Digit Mobile" maxlength="10" inputmode="numeric" autocomplete="tel-national" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,10)">
             <button class="z-gold-btn mt-15" onclick="Auth.login(document.getElementById('user-name').value, document.getElementById('user-phone').value)">Authenticate & Enter</button>
         `;
     }
-        }
+}

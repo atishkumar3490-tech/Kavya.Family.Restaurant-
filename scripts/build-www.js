@@ -26,4 +26,7 @@ fs.writeFileSync(path.join(out, 'index.html'), html);
     const src = path.join(root, f);
     if (fs.existsSync(src)) fs.copyFileSync(src, path.join(out, f));
 });
+// the logo (uploaded later by the owner); pages fall back to a gold emblem when it is missing
+const logo = path.join(root, 'images', 'logo.png');
+if (fs.existsSync(logo)) { fs.mkdirSync(path.join(out, 'images'), { recursive: true }); fs.copyFileSync(logo, path.join(out, 'images', 'logo.png')); }
 console.log('www/ ready (admin.html -> www/index.html, API base: ' + (apiBase || 'none') + ')');

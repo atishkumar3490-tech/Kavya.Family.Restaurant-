@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="theme-color" content="#0B0A09">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Kavya Rider</title>
+    <link rel="manifest" href="delivery-manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛵</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+    // Logo fallback: until images/logo.png is uploaded, a styled "Kavya" emblem is shown instead of a broken image.
+    window.kvLogoFail = function (img) {
+        try { img.onerror = null; var e = document.createElement('span'); e.className = 'kv-emblem ' + (img.getAttribute('data-emblem') || ''); e.textContent = 'K'; e.setAttribute('aria-label', 'Kavya'); img.replaceWith(e); } catch (x) {}
+    };
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+        :root { --gold:#D9A84E; --gold-light:#F2C97D; --gold-deep:#C68B2C; --red:#D9303E; --ok:#16A34A; --card:#161412; --line:rgba(217,168,78,0.22); --ivory:#F8F1E5; --sand:#A89F91; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: #0B0A09; color: var(--ivory); min-height: 100vh; padding-bottom: 40px; }
+        .hidden { display: none !important; }
+        .kv-logo { display: block; object-fit: contain; border-radius: 8px; width: 28px; height: 28px; }
+        .kv-emblem { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(145deg, #1b1713, #0B0A09); border: 1px solid var(--gold); color: var(--gold-light); font: 800 15px/1 'Nunito', serif; flex: 0 0 auto; }
+        .kv-logo.lg { width: 84px; height: 84px; border-radius: 22px; }
+        .kv-emblem.lg { width: 84px; height: 84px; border-radius: 22px; font-size: 46px; }
+
+        .gate { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 8px; }
+        .gate h1 { font-size: 26px; font-weight: 900; margin-top: 12px; }
+        .gate h1 span { color: var(--gold); }
+        .gate p.sub { color: var(--sand); font-size: 13px; margin-bottom: 18px; }
+        .box { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+        .inp { width: 100%; padding: 14px; font-size: 16px; border-radius: 12px; border: 1px solid var(--line); background: #0B0A09; color: #fff; font-weight: 700; margin-bottom: 12px; outline: none; }
+        .inp:focus { border-color: var(--gold); }
+        .btn { border: none; border-radius: 12px; padding: 13px; font-weight: 900; font-size: 14px; cursor: pointer; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+        .btn:disabled { opacity: .5; }
+        .btn-gold { background: linear-gradient(135deg, var(--gold-light), var(--gold-deep)); color: #1a1206; }
+        .btn-outline { background: transparent; border: 1px solid var(--line); color: var(--ivory); }
+        .btn-ok { background: var(--ok); color: #fff; }
+        .msg { min-height: 20px; font-size: 13px; font-weight: 700; color: #ff8a93; margin-bottom: 10px; }
+
+        header { background: #161412; height: 54px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50; }
+        header .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; min-width: 0; }
+        header .brand span { color: var(--gold); }
+        header .count { background: rgba(217,168,78,.14); color: var(--gold-light); border-radius: 12px; padding: 4px 10px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+        .icon-btn { background: transparent; border: none; color: var(--sand); font-size: 16px; width: 34px; height: 36px; cursor: pointer; }
+
+        .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; margin: 12px; padding: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+        .cust { font-size: 20px; font-weight: 900; margin-bottom: 12px; overflow-wrap: anywhere; }
+        .row { display: flex; gap: 10px; margin-bottom: 12px; }
+        .row .btn { flex: 1; }
+        .collect { border-radius: 12px; padding: 12px; text-align: center; font-weight: 900; margin-bottom: 12px; }
+        .collect.cod { background: rgba(217,48,62,.14); border: 1px solid var(--red); color: #ff9aa2; font-size: 20px; }
+        .collect.paid { background: rgba(22,163,74,.12); border: 1px solid var(--ok); color: #4ade80; font-size: 14px; }
+        .empty { text-align: center; color: var(--sand); margin-top: 60px; padding: 0 24px; }
+        .empty i { display: block; font-size: 42px; margin-bottom: 14px; color: #2d2620; }
+
+        #toast { position: fixed; top: 62px; left: 50%; transform: translateX(-50%) translateY(-30px); background: #1a1714; border: 1px solid var(--line); color: var(--ivory); padding: 8px 16px; border-radius: 22px; font-weight: 700; font-size: 12.5px; z-index: 30000; opacity: 0; pointer-events: none; transition: .25s; max-width: 88%; text-align: center; cursor: pointer; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+        #toast.err { border-color: var(--red); color: #ff9aa2; }
+
+        .kv-modal-back { position: fixed; inset: 0; z-index: 20000; background: rgba(0,0,0,.74); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .kv-modal { width: 100%; max-width: 360px; background: #161412; border: 1px solid var(--line); border-radius: 20px; padding: 20px 18px 16px; box-shadow: 0 24px 60px rgba(0,0,0,.7); }
+        .kv-modal h3 { color: var(--gold-light); font-size: 17px; font-weight: 900; margin-bottom: 6px; }
+        .kv-modal p { color: var(--sand); font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+        .m-btns { display: flex; gap: 8px; margin-top: 4px; }
+        .m-btns .btn { flex: 1; }
+        .m-msg { min-height: 18px; color: #ff8a93; font-size: 12.5px; font-weight: 800; text-align: center; margin-bottom: 8px; }
+        .pin-boxes { display: flex; gap: 10px; justify-content: center; margin: 12px 0 8px; }
+        .pin-boxes input { width: 54px; height: 62px; text-align: center; font-size: 28px; font-weight: 900; background: #0B0A09; border: 1px solid var(--line); border-radius: 12px; color: var(--gold-light); outline: none; }
+        .pin-boxes input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(217,168,78,.18); }
+        .pin-boxes.shake { animation: kvShake .42s; }
+        .pin-boxes.shake input { border-color: var(--red); }
+        @keyframes kvShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+    </style>
+</head>
+<body>
+    <div id="toast"></div>
+
+    <!-- LOGIN (rider's own Firebase account; no admin Gmail needed) -->
+    <div id="login-screen" class="gate hidden">
+        <img class="kv-logo lg" src="images/logo.png" alt="Kavya Family Restaurant" data-emblem="lg" onerror="kvLogoFail(this)">
+        <h1>KAVYA <span>RIDER</span></h1>
+        <p class="sub">Sign in once. You stay signed in on this phone.</p>
+        <div class="box">
+            <input class="inp" id="r-email" type="email" autocomplete="username" placeholder="Rider email">
+            <input class="inp" id="r-pass" type="password" autocomplete="current-password" placeholder="Password">
+            <div class="msg" id="r-msg"></div>
+            <button class="btn btn-gold" id="r-login" style="width:100%;">SIGN IN</button>
+        </div>
+    </div>
+
+    <!-- DELIVERIES -->
+    <div id="app-screen" class="hidden">
+        <header>
+            <div class="brand"><img class="kv-logo" src="images/logo.png" alt="Kavya" data-emblem="sm" onerror="kvLogoFail(this)" width="28" height="28">KAVYA <span>RIDER</span></div>
+            <div style="display:flex;align-items:center;gap:4px;"><span class="count" id="r-count">0 orders</span><button class="icon-btn" id="r-logout" aria-label="Sign out" title="Sign out"><i class="fa-solid fa-power-off"></i></button></div>
+        </header>
+        <div id="r-list"></div>
+    </div>
+
+    <script src="data.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBsP14Fn5iyr_y8KVODcBPxFxPyrSyzAzQ",
+            authDomain: "kavya-rsturant.firebaseapp.com",
+            projectId: "kavya-rsturant",
+            storageBucket: "kavya-rsturant.firebasestorage.app",
+            messagingSenderId: "828437773467",
+            appId: "1:828437773467:web:914fc4b67de7b96d55da3e"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        const $ = (id) => document.getElementById(id);
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+        const tsMs = (o) => (o && o.timestamp && typeof o.timestamp.toMillis === 'function') ? o.timestamp.toMillis() : 0;
+        const safeMap = (u) => /^https:\/\/(www\.google\.com\/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(String(u || '')) ? u : null;
+
+        let toastTimer;
+        function toast(msg, isErr) {
+            const t = $('toast'); clearTimeout(toastTimer);
+            t.textContent = msg; t.className = 'show' + (isErr ? ' err' : '');
+            toastTimer = setTimeout(() => { t.className = ''; }, 2500);
+        }
+        $('toast').addEventListener('click', () => { clearTimeout(toastTimer); $('toast').className = ''; });
+
+        // ---------- in-app dialogs (no browser prompt / confirm / alert) ----------
+        function openModal(inner) {
+            const back = document.createElement('div'); back.className = 'kv-modal-back';
+            back.innerHTML = '<div class="kv-modal" role="dialog" aria-modal="true">' + inner + '</div>';
+            document.body.appendChild(back);
+            return { el: back, box: back.firstChild, close() { back.remove(); } };
+        }
+        function askConfirm(title, text, okLabel) {
+            return new Promise((resolve) => {
+                const m = openModal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="m-btns"><button class="btn btn-outline" data-r="0">Cancel</button><button class="btn btn-gold" data-r="1">${esc(okLabel || 'Yes')}</button></div>`);
+                const done = (v) => { m.close(); resolve(v); };
+                m.box.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => done(b.dataset.r === '1')));
+                m.el.addEventListener('click', (e) => { if (e.target === m.el) done(false); });
+            });
+        }
+        // 4-box PIN dialog. Resolves true when the PIN matches, null when closed. No owner override here.
+        function askPin(expected, name) {
+            return new Promise((resolve) => {
+                const m = openModal(`<h3>Delivery PIN</h3><p>Ask ${esc(name)} for the 4-digit PIN.</p>
+                    <div class="pin-boxes" id="pin-boxes">${[0, 1, 2, 3].map((i) => `<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="PIN digit ${i + 1}">`).join('')}</div>
+                    <div class="m-msg" id="pin-msg"></div>
+                    <div class="m-btns"><button class="btn btn-outline" data-r="x">Cancel</button></div>`);
+                const boxes = Array.prototype.slice.call(m.box.querySelectorAll('.pin-boxes input'));
+                const wrap = m.box.querySelector('#pin-boxes'), msg = m.box.querySelector('#pin-msg');
+                setTimeout(() => boxes[0].focus(), 50);
+                const val = () => boxes.map((b) => b.value).join('');
+                const check = () => {
+                    if (val().length < 4) return;
+                    if (val() === String(expected)) { m.close(); resolve(true); return; }
+                    msg.textContent = 'Wrong PIN — check with customer';
+                    wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+                    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+                    boxes.forEach((b) => { b.value = ''; }); boxes[0].focus();
+                };
+                boxes.forEach((b, i) => {
+                    b.addEventListener('input', () => {
+                        b.value = b.value.replace(/\D/g, '').slice(-1);
+                        if (b.value && i < 3) boxes[i + 1].focus();
+                        if (b.value) { msg.textContent = ''; check(); }
+                    });
+                    b.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !b.value && i > 0) { boxes[i - 1].value = ''; boxes[i - 1].focus(); } });
+                    b.addEventListener('paste', (e) => {
+                        const t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 4);
+                        if (!t) return; e.preventDefault();
+                        t.split('').forEach((c, k) => { boxes[k].value = c; }); boxes[Math.min(t.length, 3)].focus(); check();
+                    });
+                });
+                m.box.querySelector('[data-r="x"]').addEventListener('click', () => { m.close(); resolve(null); });
+                m.el.addEventListener('click', (e) => { if (e.target === m.el) { m.close(); resolve(null); } });
+            });
+        }
+
+        // ---------- sign in (stays signed in: browserLocalPersistence) ----------
+        const RIDER_EMAIL = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.rider_email) || '';
+        $('r-email').value = RIDER_EMAIL;
+        function authText(e) {
+            const c = (e && e.code) || '';
+            if (c === 'auth/network-request-failed') return 'No internet connection.';
+            if (c === 'auth/too-many-requests') return 'Too many attempts. Please wait a few minutes.';
+            return 'Wrong email or password.';
+        }
+        async function doLogin() {
+            const msg = $('r-msg'), btn = $('r-login');
+            const email = $('r-email').value.trim(), pass = $('r-pass').value;
+            if (!email || !pass) { msg.textContent = 'Enter email and password.'; return; }
+            btn.disabled = true; msg.textContent = '';
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                await signInWithEmailAndPassword(auth, email, pass);
+                $('r-pass').value = '';
+            } catch (e) { msg.textContent = authText(e); }
+            finally { btn.disabled = false; }
+        }
+        $('r-login').addEventListener('click', doLogin);
+        $('r-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+        $('r-logout').addEventListener('click', async () => {
+            if (await askConfirm('Sign out?', 'You will have to sign in again on this phone.', 'Sign out')) { try { await signOut(auth); } catch (e) {} location.reload(); }
+        });
+
+        // ---------- deliveries: ONE field in the query (status), the rest is filtered / sorted here ----------
+        let unsub = null, orders = [], listError = '';
+        function start() {
+            if (unsub) return;
+            unsub = onSnapshot(query(collection(db, 'orders'), where('status', '==', 'Out for Delivery')), (snap) => {
+                listError = '';
+                orders = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+                    .filter((o) => o.orderType === 'Delivery')                 // home delivery only
+                    .sort((a, b) => tsMs(a) - tsMs(b));                        // oldest first
+                render();
+            }, (err) => {
+                console.error(err);
+                listError = err && err.code === 'permission-denied' ? 'Rider access is switched off or this account is not the rider account. Please ask the restaurant.' : 'Could not load deliveries. Check your internet.';
+                orders = []; render();
+            });
+        }
+        function card(o) {
+            const paid = o.paymentStatus === 'Paid' || o.paymentMethod === 'UPI';
+            const collect = paid
+                ? `<div class="collect paid"><i class="fa-solid fa-circle-check"></i> ${o.paymentMethod === 'UPI' ? 'PAID via UPI' : 'PAID'} — collect nothing</div>`
+                : `<div class="collect cod">Collect ₹${esc(num(o.totalAmount))} <small style="display:block;font-size:11px;font-weight:700;opacity:.85;">Cash on delivery</small></div>`;
+            const map = safeMap(o.gpsLink) || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(o.address || '')));
+            return `<div class="card">
+                <div class="cust">${esc(o.customer)}</div>
+                <div class="row">
+                    <a class="btn btn-outline" href="tel:${esc(o.phone)}"><i class="fa-solid fa-phone"></i> Call</a>
+                    <a class="btn btn-outline" href="${esc(map)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-map-location-dot"></i> Google Maps</a>
+                </div>
+                ${collect}
+                <button class="btn btn-ok" style="width:100%;" data-deliver="${esc(o.id)}"><i class="fa-solid fa-key"></i> Delivered — enter PIN</button>
+            </div>`;
+        }
+        function render() {
+            $('r-count').textContent = orders.length + (orders.length === 1 ? ' order' : ' orders');
+            $('r-list').innerHTML = listError
+                ? `<p class="empty"><i class="fa-solid fa-lock"></i>${esc(listError)}</p>`
+                : orders.length ? orders.map(card).join('') : '<p class="empty"><i class="fa-solid fa-motorcycle"></i>No deliveries right now. New orders appear here by themselves.</p>';
+        }
+        $('r-list').addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-deliver]'); if (!b) return;
+            const o = orders.find((x) => x.id === b.dataset.deliver); if (!o) return;
+            if (!o.deliveryOtp) { toast('This order has no PIN. Please call the restaurant.', true); return; }
+            const r = await askPin(o.deliveryOtp, o.customer || 'the customer');
+            if (!r) return;
+            b.disabled = true;
+            try {
+                // the rider can write only these three fields (enforced by the Firestore rules too)
+                await updateDoc(doc(db, 'orders', o.id), { status: 'Delivered', completedAt: serverTimestamp(), deliveredBy: 'rider' });
+                toast('Delivered. Thank you!');
+            } catch (err) {
+                console.error(err); b.disabled = false;
+                toast(err && err.code === 'permission-denied' ? 'Not allowed. Ask the restaurant.' : 'Could not update. Try again.', true);
+            }
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            const rider = !!user;
+            $('login-screen').classList.toggle('hidden', rider);
+            $('app-screen').classList.toggle('hidden', !rider);
+            if (rider) start(); else if (unsub) { unsub(); unsub = null; }
+        });
+    </script>
+</body>
+</html>

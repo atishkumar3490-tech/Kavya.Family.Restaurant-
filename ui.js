@@ -4,12 +4,13 @@
 
 class UIController {
     constructor() {
-        this.toastQueue = [];
-        this.isToastShowing = false;
+        this.toastTimer = null;
         this.initSplash();
         this.initScrollEngine();
         this.initSmartSearch();
         this.initBottomSheetPhysics();
+        this.initHeroCarousel();
+        this.initTimePills();
     }
 
     // 1. Cinematic Splash Screen
@@ -64,46 +65,85 @@ class UIController {
         }, 3000);
     }
 
-    // 4. Apple-Style Toast Notification Queue System
+    // 4. Slim toast: the newest message replaces the old one, the old timer is always cleared,
+    //    it closes by itself after 2.5s (a "loading" toast stays until replaced, max 12s) and one tap closes it.
     showToast(message, type = "success") {
-        this.toastQueue.push({ message, type });
-        this.processToastQueue();
-    }
-
-    processToastQueue() {
-        if (this.isToastShowing || this.toastQueue.length === 0) return;
-
         const toast = document.getElementById('toast-container');
         const msgEl = document.getElementById('toast-message');
         const iconEl = document.getElementById('toast-icon');
+        if (!toast || !msgEl || !iconEl) return;
 
-        // If the toast markup is missing, never crash the app: fall back to a simple alert
-        if (!toast || !msgEl || !iconEl) {
-            const item = this.toastQueue.shift();
-            if (item && item.type === 'error') { try { alert(item.message); } catch (e) {} }
-            return;
-        }
-
-        this.isToastShowing = true;
-        const { message, type } = this.toastQueue.shift();
-
-        msgEl.innerText = message;
-        iconEl.className = type === 'error' ? 'fa-solid fa-triangle-exclamation text-red' : 'fa-solid fa-circle-check text-green';
-
+        clearTimeout(this.toastTimer);
+        msgEl.textContent = message;
+        iconEl.className = type === 'error' ? 'fa-solid fa-triangle-exclamation text-red'
+            : type === 'loading' ? 'fa-solid fa-circle-notch fa-spin'
+            : 'fa-solid fa-circle-check text-green';
         toast.classList.add('show');
 
-        // Haptic Feedback for Mobile (if supported)
-        if (window.navigator && window.navigator.vibrate) {
+        if (window.navigator && window.navigator.vibrate && type !== 'loading') {
             try { window.navigator.vibrate(type === 'error' ? [50, 50, 50] : 50); } catch (e) {}
         }
+        this.toastTimer = setTimeout(() => this.hideToast(), type === 'loading' ? 12000 : 2500);
+    }
 
-        setTimeout(() => {
-            toast.classList.remove('show');
-            setTimeout(() => {
-                this.isToastShowing = false;
-                this.processToastQueue(); // Process next in queue
-            }, 400);
-        }, 3000);
+    hideToast() {
+        clearTimeout(this.toastTimer);
+        const toast = document.getElementById('toast-container');
+        if (toast) toast.classList.remove('show');
+    }
+
+    // Colour-morphing hero: fixed-height banners, swipe (pointer events, touch-action: pan-y keeps vertical scroll free),
+    // dots, auto-advance. The whole top section changes its background colour with the slide.
+    initHeroCarousel() {
+        const wrap = document.getElementById('banner-slider');
+        if (!wrap) return;
+        const slides = Array.prototype.slice.call(wrap.querySelectorAll('.slide'));
+        const bgs = Array.prototype.slice.call(document.querySelectorAll('.z-hero-bg'));
+        const dots = Array.prototype.slice.call(wrap.querySelectorAll('#banner-dots button'));
+        const zone = document.getElementById('hero-zone');
+        if (slides.length < 2) return;
+        let idx = 0, timer = null, x0 = 0, y0 = 0, down = false;
+
+        const go = (n) => {
+            idx = (n + slides.length) % slides.length;
+            slides.forEach((s, i) => { s.classList.toggle('active-slide', i === idx); s.classList.toggle('before', i < idx); s.setAttribute('aria-hidden', i === idx ? 'false' : 'true'); });
+            bgs.forEach((b, i) => b.classList.toggle('on', i === idx));
+            dots.forEach((d, i) => d.classList.toggle('on', i === idx));
+            if (zone) zone.setAttribute('data-slide', String(idx));
+        };
+        const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+        const start = () => { stop(); timer = setInterval(() => go(idx + 1), 4000); };
+
+        wrap.addEventListener('pointerdown', (e) => { down = true; x0 = e.clientX; y0 = e.clientY; stop(); });
+        const release = (e) => {
+            if (!down) return; down = false;
+            const dx = e.clientX - x0, dy = e.clientY - y0;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
+            start();
+        };
+        wrap.addEventListener('pointerup', release);
+        wrap.addEventListener('pointercancel', () => { down = false; start(); });
+        dots.forEach((d) => d.addEventListener('click', () => { go(Number(d.getAttribute('data-i'))); start(); }));
+        document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+        this.heroGo = go;
+        go(0); start();
+    }
+
+    // Highlights the pill for the current time of day (Lunch 11-16, Evening 16-19, Dinner 19-23)
+    initTimePills() {
+        const paint = () => {
+            const h = new Date().getHours();
+            const pills = document.querySelectorAll('#time-pills .z-pill');
+            let active = null;
+            pills.forEach((p) => {
+                const on = h >= Number(p.getAttribute('data-from')) && h < Number(p.getAttribute('data-to'));
+                p.classList.toggle('now', on);
+                if (on) active = p;
+            });
+            if (active && active.scrollIntoView) { try { active.parentNode.scrollLeft = Math.max(0, active.offsetLeft - 16); } catch (e) {} }
+        };
+        paint();
+        setInterval(paint, 60000);
     }
 
     // 5. Popup Managers

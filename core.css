@@ -3,16 +3,20 @@
    ========================================================== */
 
 :root {
-    --z-bg: #050505;
-    --z-card-bg: #121212;
-    --z-red: #E23744;
-    --z-dark-red: #b71c1c;
-    --z-gold: #D4AF37;
-    --z-neon: #00E5FF;
-    --z-green: #25D366;
-    --z-text: #FFFFFF;
-    --z-muted: #888888;
-    --z-border: #222222;
+    /* ROYAL PALETTE: Obsidian + Warm Espresso + Champagne Gold. Crimson = food actions. Emerald = veg / FREE / verified only. */
+    --z-bg: #0B0A09;             /* Obsidian Black */
+    --z-card-bg: #161412;        /* Warm Espresso */
+    --z-red: #D9303E;            /* Deep Tandoori Crimson (Add / Pay via UPI / cart badge) */
+    --z-dark-red: #8E1616;
+    --z-gold: #D9A84E;           /* Champagne Gold */
+    --z-gold-light: #F2C97D;
+    --z-gold-deep: #C68B2C;
+    --z-neon: #F2C97D;           /* old accent name, now soft gold (no cyan anywhere) */
+    --z-green: #16A34A;          /* Emerald */
+    --z-text: #F8F1E5;           /* Warm Ivory */
+    --z-muted: #A89F91;          /* Muted Sand */
+    --z-border: rgba(217, 168, 78, 0.22);   /* hairline gold */
+    --z-hairline: rgba(217, 168, 78, 0.22);
 }
 
 * {
@@ -118,11 +122,11 @@ html, body {
 
 /* --- ZOMATO RED HEADER ZONE (HOME) --- */
 .z-red-header-zone {
-    background: linear-gradient(135deg, var(--z-red), var(--z-dark-red));
-    padding-bottom: 25px;
+    background: transparent;      /* the colour comes from the morphing .z-hero-bg layers (premium.css) */
+    padding-bottom: 18px;
     border-radius: 0 0 28px 28px;
     position: relative;
-    box-shadow: 0 10px 30px rgba(226, 55, 68, 0.3);
+    isolation: isolate;
 }
 
 .z-sticky-nav {
@@ -286,8 +290,8 @@ html, body {
 }
 
 .z-cat-item.active .z-cat-icon img {
-    border-color: var(--z-neon);
-    box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+    border-color: var(--z-gold);
+    box-shadow: 0 0 14px rgba(217, 168, 78, 0.35);
 }
 
 .z-cat-item span {
@@ -440,7 +444,7 @@ html, body {
     bottom: 0;
     left: 0;
     width: 100%;
-    background: rgba(10, 10, 10, 0.98);
+    background: rgba(11, 10, 9, 0.98);
     backdrop-filter: blur(20px);
     display: flex;
     justify-content: space-around;
@@ -494,7 +498,7 @@ html, body {
 .z-label { font-size: 12px; font-weight: 600; letter-spacing: 0.4px; }
 .z-section-title { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.2px; }
 .z-text-muted { color: var(--z-muted); }
-.z-neon { color: var(--z-neon); font-weight: 800; text-shadow: 0 0 10px rgba(0,229,255,0.5); }
+.z-neon { color: var(--z-gold-light); font-weight: 800; }
 .z-celeb-text { color: #ddd; font-size: 15px; font-weight: 500; }
 .z-counter-box { display: flex; align-items: center; justify-content: space-between; background: #151515; border: 1px solid #333; border-radius: 14px; padding: 8px; margin-top: 8px; }
 .z-counter-box button { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--z-gold); background: rgba(212,175,55,0.1); color: var(--z-gold); font-size: 22px; font-weight: 800; cursor: pointer; transition: transform .15s; }
@@ -504,7 +508,7 @@ html, body {
    VISUAL ONLY: colours and shadows change, but sizes / padding never do, so the page height
    cannot change while the customer scrolls (a height change here was what made scrolling jump). */
 .z-sticky-nav { transition: background .3s, box-shadow .3s; }
-.z-sticky-nav.scrolled { background: linear-gradient(135deg, var(--z-red), var(--z-dark-red)); box-shadow: 0 8px 24px rgba(0,0,0,0.55); }
+.z-sticky-nav.scrolled { background: rgba(11,10,9,0.96); box-shadow: 0 8px 24px rgba(0,0,0,0.55), inset 0 -1px 0 var(--z-hairline); }
 .z-cat-section { position: sticky; top: 0; z-index: 900; transition: background .3s, box-shadow .3s; }
 .z-cat-section.scrolled { background: rgba(5,5,5,0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
 .z-cat-item { flex-shrink: 0; }
@@ -519,7 +523,7 @@ html, body {
 .z-add-btn:active { background: var(--z-red); color: #fff; }
 .z-back:active { transform: translateX(-3px); }
 .z-nav-item:active { transform: scale(0.92); }
-.z-nav-item.active i { color: var(--z-red); }
+.z-nav-item.active i { color: var(--z-gold); }
 
 /* Taskbar: safe-area for iPhones with a home bar */
 .z-taskbar { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
@@ -558,3 +562,93 @@ html, body {
 .z-otp-digits { display: flex; justify-content: center; gap: 10px; margin: 12px 0 8px; }
 .z-otp-digits span { width: 48px; height: 58px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: #fff; background: #111; border: 1px solid #333; border-radius: 12px; }
 .z-otp-hint { color: #888; font-size: 11px; }
+
+
+/* ==========================================================
+   BRAND POLISH (core): soft states, modals, dining booking UI, my orders, waiter, track pill
+   ========================================================== */
+body, html { background-color: var(--z-bg); }
+.z-sub-header { background: rgba(11,10,9,.96); border-bottom: 1px solid var(--z-hairline); }
+.z-food-card { border-bottom: 8px solid var(--z-bg); }
+.z-cat-icon img { border-color: #2a2622; }
+.z-input { background: #1a1714 !important; }
+.z-mode-toggle { background: var(--z-card-bg); border-color: var(--z-hairline); }
+
+/* --- generic in-app dialog (storefront) --- */
+.kv-dialog-back { position: fixed; inset: 0; z-index: 1000000; background: rgba(0,0,0,.72); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.kv-dialog-back.open { opacity: 1; pointer-events: auto; }
+.kv-dialog { width: 100%; max-width: 520px; background: var(--z-card-bg); border: 1px solid var(--z-hairline); border-radius: 22px 22px 0 0; padding: 20px 18px calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateY(30px); transition: transform .3s cubic-bezier(.22,.8,.3,1); }
+.kv-dialog-back.open .kv-dialog { transform: none; }
+.kv-dialog h3 { color: var(--z-gold-light); font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+.kv-dialog p.sub { color: var(--z-muted); font-size: 12.5px; margin-bottom: 14px; }
+.kv-opt-grid { display: grid; gap: 10px; }
+.kv-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--z-hairline); background: #1a1714; color: var(--z-text); font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; }
+.kv-opt i { width: 22px; text-align: center; color: var(--z-gold); }
+.kv-opt:active { transform: scale(.98); }
+.kv-opt.ghost { justify-content: center; color: var(--z-muted); }
+.kv-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.kv-chip { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--z-hairline); background: #1a1714; color: var(--z-text); font-weight: 700; font-size: 14px; cursor: pointer; min-width: 48px; text-align: center; }
+.kv-chip.active { background: linear-gradient(135deg, var(--z-gold-light), var(--z-gold-deep)); color: #1a1206; border-color: transparent; }
+.kv-chip:disabled { opacity: .35; cursor: not-allowed; }
+
+/* --- dining booking --- */
+.kv-book h4 { color: var(--z-text); font-size: 13px; font-weight: 700; margin: 18px 0 10px; letter-spacing: .3px; }
+.kv-book h4:first-child { margin-top: 0; }
+.kv-book h4 small { color: var(--z-muted); font-weight: 600; margin-left: 6px; }
+.kv-slot-title { color: var(--z-muted); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; margin: 12px 0 8px; }
+.kv-empty-slots { color: var(--z-muted); font-size: 13px; padding: 10px 0; }
+.kv-confirm-card { text-align: center; }
+.kv-confirm-card .tick { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; background: rgba(217,168,78,.12); border: 1px solid var(--z-gold); color: var(--z-gold-light); }
+.kv-confirm-card .tick.ok { background: rgba(22,163,74,.14); border-color: var(--z-green); color: var(--z-green); }
+.kv-confirm-card .tick.bad { background: rgba(217,48,62,.14); border-color: var(--z-red); color: var(--z-red); }
+.kv-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px dashed rgba(217,168,78,.15); font-size: 13px; }
+.kv-row span:first-child { color: var(--z-muted); }
+.kv-row b { color: var(--z-text); text-align: right; }
+
+/* --- Track order pill: slim charcoal + gold border, above the bottom nav, hidden on cart / dining / profile pages --- */
+#active-order-banner { position: fixed; left: 14px; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 997; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 0;
+    background: #1B1816; border: 1px solid var(--z-gold); border-radius: 26px; color: var(--z-text); font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,.55); }
+#active-order-banner .tb-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 6px 9px 10px; cursor: pointer; }
+#active-order-banner .tb-ico { width: 28px; height: 28px; border-radius: 50%; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: rgba(217,168,78,.16); color: var(--z-gold-light); font-size: 13px; }
+#active-order-banner .tb-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#active-order-banner .tb-x { flex: 0 0 auto; width: 28px; height: 28px; border: none; border-radius: 50%; background: transparent; color: var(--z-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+body.has-minicart #active-order-banner { bottom: calc(142px + env(safe-area-inset-bottom, 0px)) !important; }
+body.page-open #active-order-banner { display: none !important; }
+#mini-cart { background: linear-gradient(135deg, var(--z-gold-light), var(--z-gold-deep)) !important; box-shadow: 0 8px 22px rgba(198,139,44,.4) !important; bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+
+/* --- Call Waiter floating button (dine-in only) --- */
+#waiter-fab { position: fixed; right: 14px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); z-index: 996; display: none; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 26px; border: 1px solid var(--z-gold); background: #1B1816; color: var(--z-gold-light); font-weight: 800; font-size: 13px; box-shadow: 0 8px 22px rgba(0,0,0,.55); cursor: pointer; }
+body.table-mode #waiter-fab { display: inline-flex; }
+body.page-open #waiter-fab { display: none !important; }
+body.has-minicart #waiter-fab { bottom: calc(214px + env(safe-area-inset-bottom, 0px)); }
+body.has-banner #waiter-fab { bottom: calc(206px + env(safe-area-inset-bottom, 0px)); }
+body.has-banner.has-minicart #waiter-fab { bottom: calc(270px + env(safe-area-inset-bottom, 0px)); }
+
+/* --- My Orders --- */
+.kv-orders h4 { color: var(--z-gold-light); font-size: 15px; font-weight: 800; margin: 26px 0 12px; text-align: left; }
+.kv-order { background: var(--z-card-bg); border: 1px solid var(--z-hairline); border-radius: 16px; padding: 14px; margin-bottom: 12px; text-align: left; }
+.kv-order .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kv-order .id { color: var(--z-text); font-weight: 800; font-size: 14px; }
+.kv-order .when { color: var(--z-muted); font-size: 11.5px; margin-top: 2px; }
+.kv-badge { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 12px; background: rgba(217,168,78,.14); color: var(--z-gold-light); white-space: nowrap; }
+.kv-badge.ok { background: rgba(22,163,74,.14); color: var(--z-green); }
+.kv-badge.bad { background: rgba(217,48,62,.14); color: #ff7b86; }
+.kv-order .items { color: #cfc6b8; font-size: 12.5px; margin: 10px 0; line-height: 1.5; }
+.kv-order .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kv-order .amt { color: var(--z-text); font-weight: 800; font-size: 16px; }
+.kv-mini-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--z-gold); background: rgba(217,168,78,.1); color: var(--z-gold-light); font-weight: 800; font-size: 12.5px; cursor: pointer; }
+.kv-mini-btn.solid { background: linear-gradient(135deg, var(--z-gold-light), var(--z-gold-deep)); color: #1a1206; border-color: transparent; }
+
+/* --- tracking screen: safe area + order switcher --- */
+#live-tracking-screen { padding-top: max(22px, calc(env(safe-area-inset-top, 0px) + 14px)) !important; background: var(--z-bg) !important; }
+.kv-switch { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
+.kv-switch button { flex: 0 0 auto; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--z-hairline); background: #1a1714; color: var(--z-muted); font-weight: 700; font-size: 12px; cursor: pointer; }
+.kv-switch button.on { border-color: var(--z-gold); color: var(--z-gold-light); background: rgba(217,168,78,.12); }
+.kv-track-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; min-height: 40px; }
+.kv-track-head .ico { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--z-text); font-size: 18px; cursor: pointer; text-decoration: none; background: #1a1714; border: 1px solid var(--z-hairline); }
+.kv-track-head .ttl { color: var(--z-gold-light); font-weight: 800; font-size: 14px; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* OTP / PIN card in palette */
+.z-otp-card { background: linear-gradient(145deg, #1d160a, #0f0d0a); }
+.z-otp-digits span { background: #161412; border: 1px solid var(--z-hairline); color: var(--z-gold-light); }
+.z-note.warn { background: rgba(217,48,62,.12); border-color: rgba(217,48,62,.45); }

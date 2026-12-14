@@ -36,7 +36,20 @@ const APP_CONFIG = {
     bulk_coupon_code: 'KAVYA15',
     bulk_coupon_min_subtotal: 2000,
     bulk_coupon_percent: 0.15,
-    bulk_coupon_max_discount: 300
+    bulk_coupon_max_discount: 300,
+
+    // 🏪 SHOP HOURS (used only when the owner turns on "Auto-Close Outside Shop Hours" in Admin > Settings)
+    shop_open_hour: 11,            // 11:00 AM
+    shop_close_hour: 23,           // 11:00 PM
+
+    // 🪑 TABLE QR (tables 1..N)
+    table_count: 15,
+
+    // 🛵 KAVYA RIDER APP (delivery.html): the rider signs in with this Firebase Auth email + password
+    rider_email: 'rider.kavyafamilyrestaurant@gmail.com',
+
+    // 🖼️ BRAND LOGO: upload your logo as images/logo.png. Until then a styled "Kavya" emblem is shown automatically.
+    logo_path: 'images/logo.png'
 };
 
 // 📂 HORIZONTAL MENU ICONS (emoji icons always match; add img:'...' to use a photo instead)
@@ -194,14 +207,63 @@ const KavyaRules = {
     coinsEarned(foodAmount) {
         return Math.max(0, Math.floor(foodAmount * APP_CONFIG.coin_earn_rate));
     },
-    // Bulk coupon: 15% on food subtotal Rs 2000+, hard cap Rs 300
-    coupon(code, subtotal) {
+    // Coupons live in settings/store.coupons (managed in Admin > Settings > Coupons). If the owner never created any,
+    // the built-in KAVYA15 (15% on food Rs 2000+, cap Rs 300) is used.
+    // A coupon: { code, type: 'percent' | 'flat', value, minSubtotal, maxCap, active }
+    defaultCoupon() {
+        return { code: String(APP_CONFIG.bulk_coupon_code).toUpperCase(), type: 'percent', value: Math.round(APP_CONFIG.bulk_coupon_percent * 100), minSubtotal: APP_CONFIG.bulk_coupon_min_subtotal, maxCap: APP_CONFIG.bulk_coupon_max_discount, active: true };
+    },
+    couponList(store) {
+        if (store && Array.isArray(store.coupons)) return store.coupons.filter(c => c && typeof c.code === 'string');
+        return [this.defaultCoupon()];
+    },
+    couponAmount(c, subtotal) {
+        const raw = c.type === 'flat' ? Number(c.value) || 0 : Math.floor(subtotal * (Number(c.value) || 0) / 100);
+        return Math.max(0, Math.min(Math.floor(raw), Math.floor(Number(c.maxCap) || 0), subtotal));
+    },
+    // Coupon check. Works for every coupon the owner created. A coupon and coins can never be used together (see bill()).
+    coupon(code, subtotal, store) {
         const c = String(code || '').trim().toUpperCase();
         if (!c) return { ok: false, discount: 0, message: '' };
-        if (c !== String(APP_CONFIG.bulk_coupon_code).toUpperCase()) return { ok: false, discount: 0, message: 'Invalid coupon code' };
-        if (subtotal < APP_CONFIG.bulk_coupon_min_subtotal) return { ok: false, discount: 0, message: `Coupon works on food orders of ₹${APP_CONFIG.bulk_coupon_min_subtotal}+` };
-        const d = Math.min(Math.floor(subtotal * APP_CONFIG.bulk_coupon_percent), APP_CONFIG.bulk_coupon_max_discount);
+        const found = this.couponList(store).find(x => String(x.code).toUpperCase() === c);
+        if (!found || found.active === false) return { ok: false, discount: 0, message: 'Invalid coupon code' };
+        const min = Number(found.minSubtotal) || 0;
+        if (subtotal < min) return { ok: false, discount: 0, message: `Coupon works on food orders of ₹${min}+` };
+        const d = this.couponAmount(found, subtotal);
+        if (d <= 0) return { ok: false, discount: 0, message: 'Coupon is not valid for this order' };
         return { ok: true, discount: d, code: c, message: `Coupon applied: -₹${d}` };
+    },
+    // Short human text for banners, e.g. "15% OFF ON ₹2000+ • CODE KAVYA15" (first active coupon, or '' when there is none)
+    couponBanner(store) {
+        const c = this.couponList(store).find(x => x.active !== false);
+        if (!c) return '';
+        const what = c.type === 'flat' ? `₹${Number(c.value)} OFF` : `${Number(c.value)}% OFF`;
+        return `${what} ON ₹${Number(c.minSubtotal) || 0}+ • CODE ${String(c.code).toUpperCase()}`;
+    },
+    // Indian mobile: 10 digits, starts with 6-9, and not an obvious dummy number
+    validPhone(p) {
+        const v = String(p || '').trim();
+        if (!/^[6-9]\d{9}$/.test(v)) return false;
+        if (/^(\d)\1{9}$/.test(v)) return false;                        // 9999999999
+        if (['1234567890', '9876543210', '0123456789', '6789012345', '7890123456', '8901234567', '9012345678'].indexOf(v) > -1) return false;
+        return true;
+    },
+    // Shop hours + manual master switch.
+    //   store.isOpen === false            -> closed by the owner (the OPEN / CLOSED button)
+    //   store.autoClose === true          -> also closed outside 11:00 - 23:00, unless the owner pressed OPEN
+    //                                        (that sets store.forceOpenUntil, a time in ms)
+    // returns { open, reason: '' | 'manual' | 'hours', message }
+    shopState(store, now) {
+        const d = now || new Date();
+        const s = store || {};
+        if (s.isOpen === false) return { open: false, reason: 'manual', message: (typeof s.closedMessage === 'string' && s.closedMessage) || 'We are closed right now. You can browse the menu, but ordering is paused.' };
+        if (s.autoClose === true) {
+            const h = d.getHours() + d.getMinutes() / 60;
+            const inside = h >= APP_CONFIG.shop_open_hour && h < APP_CONFIG.shop_close_hour;
+            const forced = Number(s.forceOpenUntil) > d.getTime();
+            if (!inside && !forced) return { open: false, reason: 'hours', message: `Kitchen opens at ${APP_CONFIG.shop_open_hour > 12 ? APP_CONFIG.shop_open_hour - 12 : APP_CONFIG.shop_open_hour}:00 ${APP_CONFIG.shop_open_hour >= 12 ? 'PM' : 'AM'}. You can still browse the menu and book a table.` };
+        }
+        return { open: true, reason: '', message: '' };
     },
     // mode: 'delivery' | 'pickup' | 'dine'.  A coupon and coins can NEVER be used together (coupon wins).
     bill(o) {
@@ -210,7 +272,7 @@ const KavyaRules = {
         const gst = Math.floor(subtotal * this.gstRate(o.store));
         const deliveryBlocked = mode === 'delivery' && subtotal < APP_CONFIG.min_delivery_order;
         const delivery = mode === 'delivery' ? (subtotal >= this.freeAbove(o.store) ? 0 : this.deliveryFee(o.store)) : 0;
-        const cp = this.coupon(o.couponCode, subtotal);
+        const cp = this.coupon(o.couponCode, subtotal, o.store);
         let couponDiscount = cp.ok ? cp.discount : 0;
         let coinDiscount = 0;
         if (!cp.ok && o.useCoins) coinDiscount = Math.min(Math.max(0, Math.floor(Number(o.coinBalance) || 0)), this.coinLimit(subtotal));
