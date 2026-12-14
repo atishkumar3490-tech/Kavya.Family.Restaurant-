@@ -4,44 +4,60 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#0B0A09">
     <title>Admin Dashboard - Kavya Restaurant</title>
     <link rel="manifest" href="admin-manifest.json">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+    // Logo fallback: until images/logo.png is uploaded, a styled "Kavya" emblem is shown instead of a broken image.
+    window.kvLogoFail = function (img) {
+        try { img.onerror = null; var e = document.createElement('span'); e.className = 'kv-emblem ' + (img.getAttribute('data-emblem') || ''); e.textContent = 'K'; e.setAttribute('aria-label', 'Kavya'); img.replaceWith(e); } catch (x) {}
+    };
+    </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
 
-        :root { --gold:#d4af37; --red:#e23744; --neon:#39ff14; --blue:#00c6ff; --card:#111; --line:#222; }
+        :root { --gold:#D9A84E; --gold-light:#F2C97D; --gold-deep:#C68B2C; --red:#D9303E; --neon:#F2C97D; --blue:#E0C48A; --ok:#16A34A; --card:#161412; --line:rgba(217,168,78,0.22); --ivory:#F8F1E5; --sand:#A89F91; }
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
-        body { background: #050505; color: #fff; padding-bottom: 90px; }
+        body { background: #0B0A09; color: var(--ivory); padding-bottom: 90px; }
         .hidden { display: none !important; }
 
         /* LOGIN + LOCK */
-        .gate { position: fixed; inset: 0; background: #0a0a0a; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .gate { position: fixed; inset: 0; background: #0B0A09; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
         #login-screen { z-index: 9999; }
         #lock-screen { z-index: 9000; background: rgba(5,5,5,0.97); }
-        .pin-box { background: #111; padding: 30px; border-radius: 20px; border: 1px solid #333; text-align: center; width: 100%; max-width: 400px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
-        .pin-input, .text-input { width: 100%; padding: 14px; font-size: 16px; border-radius: 12px; border: 1px solid #333; background: #000; color: #fff; font-weight: 700; margin-bottom: 14px; outline: none; }
+        .pin-box { background: #161412; padding: 30px; border-radius: 20px; border: 1px solid var(--line); text-align: center; width: 100%; max-width: 400px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+        .pin-input, .text-input { width: 100%; padding: 14px; font-size: 16px; border-radius: 12px; border: 1px solid var(--line); background: #0B0A09; color: #fff; font-weight: 700; margin-bottom: 14px; outline: none; }
         .text-input:focus { border-color: var(--gold); }
-        .pin-input { font-size: 24px; text-align: center; border: 2px solid var(--gold); color: var(--gold); font-weight: 900; letter-spacing: 10px; }
+        .pin-input { font-size: 24px; text-align: center; border: 2px solid var(--gold); color: var(--gold-light); font-weight: 900; letter-spacing: 10px; }
         .login-btn { background: var(--gold); color: #000; font-weight: 900; font-size: 18px; padding: 15px; border: none; border-radius: 12px; width: 100%; cursor: pointer; }
         .login-btn:disabled { opacity: .5; }
         .login-msg { min-height: 20px; font-size: 13px; font-weight: 700; color: #ff6b6b; margin-bottom: 12px; }
         .stay { display: flex; align-items: center; gap: 8px; color: #aaa; font-size: 13px; margin: -4px 0 14px; text-align: left; }
 
         /* HEADER */
-        header { background: #111; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 100; gap: 8px; }
-        .brand { font-size: 19px; font-weight: 900; color: #fff; white-space: nowrap; }
-        .brand span { color: var(--gold); }
-        .hdr-right { display: flex; align-items: center; gap: 10px; }
-        .icon-btn { background: transparent; border: none; color: #aaa; font-size: 18px; cursor: pointer; padding: 4px 6px; }
+        /* header: fixed 54px, fits 360px phones (brand shrinks with an ellipsis, the 4 controls never wrap or clip) */
+        header { background: #161412; height: 54px; padding: 0 8px 0 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 100; gap: 6px; }
+        .brand { font-size: 14px; font-weight: 900; color: var(--ivory); white-space: nowrap; display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 auto; letter-spacing: .3px; }
+        .brand .bt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .brand .bt span, .brand > span { color: var(--gold); }
+        .brand .kv-logo, .brand .kv-emblem { width: 26px; height: 26px; border-radius: 7px; flex: 0 0 auto; font-size: 14px; }
+        .hdr-right { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+        .icon-btn { background: transparent; border: none; color: var(--sand); font-size: 16px; cursor: pointer; width: 32px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
         .icon-btn.danger { color: var(--red); }
-        .pill { border: 1px solid #333; border-radius: 20px; padding: 6px 12px; font-size: 12px; font-weight: 900; cursor: pointer; background: #1a1a1a; color: #fff; }
-        .pill.open { border-color: var(--neon); color: var(--neon); }
-        .pill.closed { border-color: var(--red); color: var(--red); }
+        .pill { border: 1px solid var(--line); border-radius: 18px; padding: 6px 9px; font-size: 11px; font-weight: 900; cursor: pointer; background: #1a1714; color: var(--ivory); white-space: nowrap; margin-right: 2px; }
+        .pill.open { border-color: var(--gold); color: var(--gold-light); }
+        .pill.closed { border-color: var(--red); color: #ff7b86; }
+        .pill.hours { border-color: var(--sand); color: var(--sand); }
+
+        /* logo + emblem fallback */
+        .kv-logo { display: block; object-fit: contain; border-radius: 10px; }
+        .kv-emblem { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(145deg, #1b1713, #0B0A09); border: 1px solid var(--gold); color: var(--gold-light); font: 800 18px/1 'Nunito', serif; }
+        .kv-emblem.lg { width: 76px; height: 76px; font-size: 42px; border-radius: 20px; }
+        .kv-logo.lg { width: 76px; height: 76px; border-radius: 20px; }
 
         /* TABS */
-        .tabs { display: flex; background: #111; border-bottom: 1px solid var(--line); overflow-x: auto; white-space: nowrap; position: sticky; top: 54px; z-index: 99; }
+        .tabs { display: flex; background: #161412; border-bottom: 1px solid var(--line); overflow-x: auto; white-space: nowrap; position: sticky; top: 54px; z-index: 99; }
         .tabs::-webkit-scrollbar { display: none; }
         .tab-btn { flex: 0 0 auto; padding: 13px 16px; text-align: center; font-weight: 800; color: #888; background: transparent; border: none; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; }
         .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
@@ -50,28 +66,28 @@
         /* TOOLBAR */
         .toolbar { display: flex; gap: 8px; padding: 12px 15px 0; flex-wrap: wrap; align-items: center; }
         .toolbar .text-input { margin: 0; flex: 1 1 160px; padding: 10px 12px; font-size: 14px; }
-        .chip { background: #1a1a1a; color: #aaa; border: 1px solid #333; border-radius: 20px; padding: 8px 14px; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .chip { background: #1a1714; color: var(--sand); border: 1px solid var(--line); border-radius: 20px; padding: 8px 14px; font-size: 12px; font-weight: 800; cursor: pointer; }
         .chip.active { background: var(--gold); color: #000; border-color: var(--gold); }
 
         /* CARDS */
-        .admin-card { background: var(--card); margin: 15px; border-radius: 16px; border: 1px solid #333; padding: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .admin-card { background: var(--card); margin: 15px; border-radius: 16px; border: 1px solid var(--line); padding: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
         .admin-card.dine { border-color: var(--gold); }
         .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #333; padding-bottom: 10px; margin-bottom: 10px; gap: 8px; }
         .order-id { font-size: 16px; font-weight: 900; color: var(--gold); }
         .time-badge { font-size: 11px; background: #222; padding: 4px 8px; border-radius: 6px; color: #aaa; white-space: nowrap; }
         .table-banner { background: var(--gold); color: #000; font-size: 22px; font-weight: 900; text-align: center; border-radius: 10px; padding: 8px; margin-bottom: 12px; letter-spacing: 1px; }
-        .del-banner { background: rgba(0,198,255,.1); color: var(--blue); border: 1px solid var(--blue); font-size: 12px; font-weight: 900; text-align: center; border-radius: 10px; padding: 5px; margin-bottom: 12px; }
+        .del-banner { background: rgba(217,168,78,.08); color: var(--gold-light); border: 1px solid var(--line); font-size: 12px; font-weight: 900; text-align: center; border-radius: 10px; padding: 6px; margin-bottom: 12px; letter-spacing: .5px; }
         .flags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
         .flag { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: #222; color: #ccc; }
         .flag.warn { background: rgba(226,55,68,.18); color: #ff6b6b; border: 1px solid var(--red); }
-        .flag.info { background: rgba(0,198,255,.12); color: var(--blue); }
+        .flag.info { background: rgba(217,168,78,.12); color: var(--gold-light); }
         .flag-detail { font-size: 11px; color: #ff9b9b; margin: -4px 0 10px; line-height: 1.5; }
 
         .customer-info { margin-bottom: 15px; }
         .c-name { font-size: 18px; font-weight: 800; color: #fff; }
         .c-phone { font-size: 14px; color: #aaa; margin-top: 2px; }
         .c-phone a { color: #aaa; text-decoration: none; }
-        .c-gps { font-size: 13px; color: var(--blue); margin-top: 5px; font-weight: 700; text-decoration: none; display: inline-block; }
+        .c-gps { font-size: 13px; color: var(--gold-light); margin-top: 5px; font-weight: 700; text-decoration: none; display: inline-block; }
         .c-address { font-size: 12px; color: #888; margin-top: 4px; line-height: 1.4; background: #0a0a0a; padding: 8px; border-radius: 8px; border: 1px solid var(--line); }
 
         .item-list { background: #0a0a0a; padding: 10px; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 15px; }
@@ -80,14 +96,14 @@
         .item-meta:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
 
         .finance-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
-        .total-amt { font-size: 20px; font-weight: 900; color: var(--neon); }
+        .total-amt { font-size: 20px; font-weight: 900; color: var(--gold-light); }
         .pay-method { font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 4px; }
         .pay-cod { background: #333; color: #fff; }
         .pay-upi { background: rgba(226,55,68,0.2); color: var(--red); border: 1px solid var(--red); }
 
         .prep-row { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
         .prep-row span { font-size: 12px; color: #888; font-weight: 700; margin-right: 2px; }
-        .prep-btn { background: #1a1a1a; color: #aaa; border: 1px solid #333; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .prep-btn { background: #1a1a1a; color: #aaa; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 800; cursor: pointer; }
         .prep-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
 
         .action-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -95,39 +111,39 @@
         .btn:disabled { opacity: .5; }
         .btn-whatsapp { background: #25D366; color: #000; flex-basis: 100%; }
         .btn-status { background: var(--gold); color: #000; }
-        .btn-paid { background: var(--neon); color: #000; }
+        .btn-paid { background: var(--ok); color: #fff; }
         .btn-outline { background: transparent; border: 1px solid #555; color: #fff; }
         .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
-        .btn-kot { background: #1f2937; color: #fff; border: 1px solid #374151; }
-        .note-input { width: 100%; background: #000; border: 1px solid #333; color: #fff; border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 10px; }
+        .btn-kot { background: #1f1b17; color: var(--ivory); border: 1px solid var(--line); }
+        .note-input { width: 100%; background: #000; border: 1px solid var(--line); color: #fff; border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 10px; }
 
         .empty { text-align: center; color: #888; margin-top: 50px; padding: 0 20px; }
         .empty i { font-size: 40px; margin-bottom: 15px; color: #333; display: block; }
 
         /* TABLE VIEW */
-        .table-total { font-size: 22px; font-weight: 900; color: var(--neon); }
+        .table-total { font-size: 22px; font-weight: 900; color: var(--gold-light); }
 
         /* HISTORY */
         .hist-row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 15px; border-bottom: 1px solid var(--line); font-size: 13px; }
         .hist-row b { color: #fff; }
         .hist-row small { color: #888; display: block; margin-top: 2px; }
         .hist-status { font-size: 11px; font-weight: 800; }
-        .hist-status.ok { color: var(--neon); }
+        .hist-status.ok { color: var(--ok); }
         .hist-status.bad { color: var(--red); }
         .summary-line { padding: 12px 15px; color: #aaa; font-size: 13px; font-weight: 700; }
 
         /* DASHBOARD */
         .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 15px; }
-        .stat { background: var(--card); border: 1px solid #333; border-radius: 14px; padding: 14px; }
+        .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
         .stat small { color: #888; font-weight: 700; font-size: 12px; }
         .stat b { display: block; font-size: 22px; margin-top: 4px; color: #fff; }
         .stat b.gold { color: var(--gold); }
-        .panel { background: var(--card); border: 1px solid #333; border-radius: 14px; margin: 0 15px 15px; padding: 14px; }
+        .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 15px 15px; padding: 14px; }
         .panel h4 { color: var(--gold); margin-bottom: 12px; font-size: 14px; }
         .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
         .bar-row .nm { flex: 0 0 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ddd; font-weight: 700; }
         .bar-row .bar { flex: 1; background: #1a1a1a; border-radius: 6px; height: 10px; overflow: hidden; }
-        .bar-row .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #ffd700); }
+        .bar-row .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-deep), var(--gold-light)); }
         .bar-row .qt { flex: 0 0 34px; text-align: right; color: #fff; font-weight: 800; }
 
         /* MENU + SETTINGS */
@@ -141,13 +157,13 @@
         .switch span { position: absolute; inset: 0; background: #333; border-radius: 26px; transition: .2s; cursor: pointer; }
         .switch span::before { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
         .switch input:checked + span { background: var(--red); }
-        .switch.green input:checked + span { background: #1faa59; }
+        .switch.green input:checked + span { background: var(--gold-deep); }
         .switch input:checked + span::before { transform: translateX(20px); }
         .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .set-grid label, .panel label.lbl { display: block; font-size: 12px; color: #888; font-weight: 700; margin-bottom: 4px; }
         .set-grid .text-input, .panel .text-input { margin-bottom: 8px; }
         .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .tag { background: #1a1a1a; border: 1px solid #333; border-radius: 16px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+        .tag { background: #1a1a1a; border: 1px solid var(--line); border-radius: 16px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
         .tag button { background: none; border: none; color: var(--red); margin-left: 6px; cursor: pointer; font-weight: 900; }
         .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
         .row-between p { font-size: 13px; color: #ccc; font-weight: 700; }
@@ -155,9 +171,54 @@
 
         /* ALARM + TOAST */
         #alarm-banner { display: none; background: var(--red); color: #fff; padding: 15px; text-align: center; font-weight: 900; position: fixed; bottom: 0; width: 100%; z-index: 9500; box-shadow: 0 -5px 20px rgba(226,55,68,0.5); cursor: pointer; }
-        #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-30px); background: #1a1a1a; border: 1px solid #444; color: #fff; padding: 12px 20px; border-radius: 30px; font-weight: 800; font-size: 13px; z-index: 9800; opacity: 0; pointer-events: none; transition: .3s; max-width: 90%; text-align: center; }
-        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-        #toast.err { border-color: var(--red); color: #ff8a8a; }
+        #toast { position: fixed; top: 62px; left: 50%; transform: translateX(-50%) translateY(-30px); background: #1a1714; border: 1px solid var(--line); color: var(--ivory); padding: 8px 16px; border-radius: 22px; font-weight: 700; font-size: 12.5px; line-height: 1.25; z-index: 30000; opacity: 0; pointer-events: none; transition: .25s; max-width: 88%; text-align: center; cursor: pointer; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+        #toast.err { border-color: var(--red); color: #ff9aa2; }
+
+        /* PIN line on the order card */
+        .pin-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #0f0d0b; border: 1px dashed var(--line); border-radius: 10px; padding: 7px 10px; margin-bottom: 12px; font-size: 12px; color: var(--sand); font-weight: 700; }
+        .pin-line b { font-size: 18px; letter-spacing: 6px; color: var(--gold-light); }
+        .pin-line button { background: transparent; border: 1px solid var(--line); color: var(--sand); border-radius: 8px; padding: 5px 9px; cursor: pointer; font-size: 12px; font-weight: 800; }
+
+        /* IN-APP MODALS (no browser prompt / confirm / alert) */
+        .kv-modal-back { position: fixed; inset: 0; z-index: 20000; background: rgba(0,0,0,.74); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .kv-modal { width: 100%; max-width: 360px; background: #161412; border: 1px solid var(--line); border-radius: 20px; padding: 20px 18px 16px; box-shadow: 0 24px 60px rgba(0,0,0,.7); }
+        .kv-modal h3 { color: var(--gold-light); font-size: 17px; font-weight: 900; margin-bottom: 6px; }
+        .kv-modal p { color: var(--sand); font-size: 13px; line-height: 1.5; margin-bottom: 14px; white-space: pre-line; }
+        .kv-modal .m-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+        .kv-modal .m-btns .btn { min-width: 0; flex: 1 1 120px; }
+        .kv-modal input.text-input { margin-bottom: 10px; }
+        .kv-modal .m-msg { min-height: 18px; color: #ff8a93; font-size: 12.5px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+        .pin-boxes { display: flex; gap: 10px; justify-content: center; margin: 12px 0 8px; }
+        .pin-boxes input { width: 54px; height: 62px; text-align: center; font-size: 28px; font-weight: 900; background: #0B0A09; border: 1px solid var(--line); border-radius: 12px; color: var(--gold-light); outline: none; }
+        .pin-boxes input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(217,168,78,.18); }
+        .pin-boxes.shake { animation: kvShake .42s; }
+        .pin-boxes.shake input { border-color: var(--red); }
+        @keyframes kvShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+        .btn-gold { background: linear-gradient(135deg, var(--gold-light), var(--gold-deep)); color: #1a1206; }
+
+        /* WAITER ALERT STRIP (sticky under the tabs) */
+        #waiter-strip { position: sticky; top: 98px; z-index: 97; background: linear-gradient(135deg, #7a1620, #4b0f16); border-bottom: 1px solid var(--red); }
+        #waiter-strip .w-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px; font-weight: 800; }
+        #waiter-strip .w-row:last-child { border-bottom: none; }
+        #waiter-strip .w-txt { min-width: 0; display: flex; flex-direction: column; }
+        #waiter-strip .w-txt small { color: #f0b6bb; font-weight: 600; font-size: 11px; }
+        #waiter-strip button { flex: 0 0 auto; background: var(--gold-light); color: #1a1206; border: none; border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 900; cursor: pointer; }
+
+        /* TABLE QRs */
+        .qr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 15px 15px; }
+        .qr-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; text-align: center; }
+        .qr-card canvas { width: 100%; height: auto; border-radius: 8px; display: block; }
+        .qr-card .btn { width: 100%; margin-top: 8px; padding: 9px; min-width: 0; font-size: 12px; }
+
+        /* COUPONS */
+        .cp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+        .cp-row:last-child { border-bottom: none; }
+        .cp-code { font-weight: 900; color: var(--gold-light); letter-spacing: 1px; }
+        .cp-desc { color: var(--sand); font-size: 11.5px; margin-top: 2px; }
+        .cp-actions { display: flex; align-items: center; gap: 6px; }
+        .cp-actions .icon-btn { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; }
+
     </style>
 </head>
 <body>
@@ -169,7 +230,8 @@
 
     <!-- 🔐 LOGIN SCREEN -->
     <div id="login-screen" class="gate">
-        <h1 class="brand" style="font-size: 32px; margin-bottom: 10px;">KAVYA <span>ADMIN</span></h1>
+        <img class="kv-logo lg" src="images/logo.png" alt="Kavya Family Restaurant" data-emblem="lg" onerror="kvLogoFail(this)" style="margin-bottom:14px;">
+        <h1 class="brand" style="font-size: 28px; margin-bottom: 10px;">KAVYA <span>ADMIN</span></h1>
         <p style="color: #888; font-size: 14px; margin-bottom: 30px;">Authorized Personnel Only</p>
         <div class="pin-box">
             <!-- Email + password mode -->
@@ -203,7 +265,7 @@
     <!-- 📱 MAIN DASHBOARD -->
     <div id="dashboard-screen" class="hidden">
         <header>
-            <div class="brand">KAVYA <span>COMMAND</span></div>
+            <div class="brand"><img class="kv-logo" src="images/logo.png" alt="Kavya" data-emblem="sm" onerror="kvLogoFail(this)" width="26" height="26"><span class="bt">KAVYA <span>COMMAND</span></span></div>
             <div class="hdr-right">
                 <button class="pill" id="store-pill" data-act="toggle-store">…</button>
                 <button class="icon-btn" id="mute-btn" data-act="toggle-mute" title="Alarm sound"><i class="fa-solid fa-volume-high"></i></button>
@@ -219,8 +281,12 @@
             <button class="tab-btn" data-tab="history">History</button>
             <button class="tab-btn" data-tab="dashboard">Today</button>
             <button class="tab-btn" data-tab="menu">Menu</button>
+            <button class="tab-btn" data-tab="qrs">Table QRs</button>
             <button class="tab-btn" data-tab="settings">Settings</button>
         </nav>
+
+        <!-- 🔔 WAITER CALLS (dine-in customers) -->
+        <div id="waiter-strip" class="hidden"></div>
 
         <!-- LIVE ORDERS -->
         <div id="view-orders">
@@ -267,6 +333,20 @@
             <div id="menu-container"></div>
         </div>
 
+        <!-- TABLE QRs (1-15) -->
+        <div id="view-qrs" class="hidden">
+            <div class="panel" style="margin-top:15px;">
+                <h4><i class="fa-solid fa-qrcode"></i> Table QR codes (1&ndash;15)</h4>
+                <label class="lbl">Your website address (opened when a guest scans)</label>
+                <input class="text-input" id="qr-base" type="url" inputmode="url" placeholder="https://your-site.vercel.app" autocapitalize="off">
+                <p style="font-size:12px;color:#A89F91;margin:-2px 0 10px;" id="qr-hint">Each QR opens <b>/?table=N</b> on this address. The QR codes are made on this device, nothing is sent anywhere.</p>
+                <div class="action-buttons">
+                    <button class="btn btn-gold" data-act="qr-print-all"><i class="fa-solid fa-print"></i> Print All 15</button>
+                </div>
+            </div>
+            <div class="qr-grid" id="qr-grid"></div>
+        </div>
+
         <!-- SETTINGS -->
         <div id="view-settings" class="hidden">
             <div class="panel" style="margin-top:15px;">
@@ -275,8 +355,30 @@
                     <p>Accepting orders<small>When OFF, customers cannot place new orders.</small></p>
                     <label class="switch green"><input type="checkbox" id="set-open"><span></span></label>
                 </div>
+                <div class="row-between">
+                    <p>Auto-Close Outside Shop Hours (11:00 AM &ndash; 11:00 PM)<small>Optional. OFF by default. The OPEN button at the top always overrides it.</small></p>
+                    <label class="switch green"><input type="checkbox" id="set-autoclose"><span></span></label>
+                </div>
                 <label class="lbl">Message shown when closed</label>
                 <input class="text-input" id="set-closedmsg" maxlength="120" placeholder="We are closed right now. Please order later!">
+            </div>
+
+            <div class="panel">
+                <h4><i class="fa-solid fa-ticket"></i> Coupons</h4>
+                <div id="coupon-list"></div>
+                <h4 style="margin-top:16px;" id="cp-form-title">Add a coupon</h4>
+                <div class="set-grid">
+                    <div><label>Code</label><input class="text-input" id="cp-code" maxlength="15" autocapitalize="characters" placeholder="WELCOME10"></div>
+                    <div><label>Type</label><select class="text-input" id="cp-type"><option value="percent">Percent (%)</option><option value="flat">Flat (₹)</option></select></div>
+                    <div><label>Value</label><input class="text-input" id="cp-value" type="number" min="1" inputmode="numeric" placeholder="10"></div>
+                    <div><label>Min food subtotal ₹</label><input class="text-input" id="cp-min" type="number" min="0" inputmode="numeric" placeholder="500"></div>
+                    <div style="grid-column:1/-1;"><label>Max discount cap ₹ (required)</label><input class="text-input" id="cp-cap" type="number" min="1" inputmode="numeric" placeholder="100"></div>
+                </div>
+                <p style="font-size:12px;color:#A89F91;margin-bottom:10px;">A coupon can never be used together with Kavya Coins.</p>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-status" style="flex:1;" data-act="cp-save">Save coupon</button>
+                    <button class="btn btn-outline hidden" id="cp-cancel" style="flex:0 0 90px; min-width:0;" data-act="cp-cancel">Cancel</button>
+                </div>
             </div>
 
             <div class="panel">
@@ -288,6 +390,14 @@
                     <div><label>Default prep time (min)</label><input class="text-input" id="set-prep" type="number" min="5" max="120"></div>
                 </div>
                 <button class="btn btn-status" style="width:100%; margin-top:6px;" data-act="save-store">Save settings</button>
+            </div>
+
+            <div class="panel">
+                <h4><i class="fa-solid fa-motorcycle"></i> Kavya Rider app</h4>
+                <div class="row-between">
+                    <p>Rider App Access<small>When OFF, the rider app (delivery.html) stops showing orders. Rider login: <span id="rider-email-txt"></span></small></p>
+                    <label class="switch green"><input type="checkbox" id="set-rideraccess"><span></span></label>
+                </div>
             </div>
 
             <div class="panel">
@@ -333,15 +443,170 @@
     <!-- 🚨 NEW ORDER ALARM BANNER -->
     <div id="alarm-banner" data-act="stop-alarm">
         <i class="fa-solid fa-bell fa-shake" style="font-size: 24px; margin-right: 10px;"></i>
-        NEW ORDER RECEIVED! TAP TO MUTE
+        NEW ORDER / TABLE REQUEST! TAP TO MUTE
     </div>
 
     <!-- Menu data (used for sold-out list + bill check). Same file the customer app uses. -->
     <script src="data.js"></script>
 
+    <!-- Local QR generator (no Google Charts, no network). Verified against a QR decoder. -->
+    <script>
+/* KvQR: tiny QR Code generator (byte mode, error correction M, versions 1-10). Runs fully in the browser, no network. */
+(function (root) {
+    'use strict';
+    // [ecc codewords per block, [blocks, data codewords] groups...] for level M
+    var EC = {
+        1: [10, [1, 16]], 2: [16, [1, 28]], 3: [26, [1, 44]], 4: [18, [2, 32]], 5: [24, [2, 43]],
+        6: [16, [4, 27]], 7: [18, [4, 31]], 8: [22, [2, 38], [2, 39]], 9: [22, [3, 36], [2, 37]], 10: [26, [4, 43], [1, 44]]
+    };
+    var ALIGN = { 1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50] };
+    var REMAINDER = { 1: 0, 2: 7, 3: 7, 4: 7, 5: 7, 6: 7, 7: 0, 8: 0, 9: 0, 10: 0 };
+
+    function dataCapacity(v) { var e = EC[v], n = 0; for (var i = 1; i < e.length; i++) n += e[i][0] * e[i][1]; return n; }
+    function toUtf8(str) { return Array.prototype.slice.call(new TextEncoder().encode(str)); }
+    function bit(x, i) { return ((x >>> i) & 1) !== 0; }
+
+    // GF(256) maths
+    var EXP = [], LOG = [];
+    (function () { var x = 1; for (var i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11D; } for (i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; })();
+    function mul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+    function rsDivisor(degree) {
+        var r = []; for (var i = 0; i < degree - 1; i++) r.push(0); r.push(1);
+        var root = 1;
+        for (i = 0; i < degree; i++) { for (var j = 0; j < degree; j++) { r[j] = mul(r[j], root); if (j + 1 < degree) r[j] ^= r[j + 1]; } root = mul(root, 2); }
+        return r;
+    }
+    function rsRemainder(data, divisor) {
+        var r = divisor.map(function () { return 0; });
+        data.forEach(function (b) { var f = b ^ r.shift(); r.push(0); divisor.forEach(function (c, i) { r[i] ^= mul(c, f); }); });
+        return r;
+    }
+
+    function build(text) {
+        var bytes = toUtf8(String(text));
+        var version = 0, i;
+        for (i = 1; i <= 10; i++) { var cb = i >= 10 ? 16 : 8; if (4 + cb + bytes.length * 8 <= dataCapacity(i) * 8) { version = i; break; } }
+        if (!version) throw new Error('Text too long for QR');
+        var size = version * 4 + 17;
+        var cap = dataCapacity(version);
+
+        // --- data bits
+        var bits = [];
+        function put(val, len) { for (var k = len - 1; k >= 0; k--) bits.push((val >>> k) & 1); }
+        put(4, 4); put(bytes.length, version >= 10 ? 16 : 8);
+        bytes.forEach(function (b) { put(b, 8); });
+        put(0, Math.min(4, cap * 8 - bits.length));
+        while (bits.length % 8) bits.push(0);
+        var data = []; for (i = 0; i < bits.length; i += 8) { var v = 0; for (var k = 0; k < 8; k++) v = (v << 1) | bits[i + k]; data.push(v); }
+        for (var pad = 0xEC; data.length < cap; pad ^= 0xEC ^ 0x11) data.push(pad);
+
+        // --- blocks + ecc + interleave
+        var e = EC[version], eccLen = e[0], blocks = [], pos = 0;
+        for (var g = 1; g < e.length; g++) for (var n = 0; n < e[g][0]; n++) { blocks.push(data.slice(pos, pos + e[g][1])); pos += e[g][1]; }
+        var div = rsDivisor(eccLen);
+        var eccs = blocks.map(function (b) { return rsRemainder(b, div); });
+        var out = [], maxLen = blocks[blocks.length - 1].length;
+        for (i = 0; i < maxLen; i++) blocks.forEach(function (b) { if (i < b.length) out.push(b[i]); });
+        for (i = 0; i < eccLen; i++) eccs.forEach(function (b) { out.push(b[i]); });
+
+        // --- function patterns
+        var mod = [], fn = [];
+        for (i = 0; i < size; i++) { mod.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+        function setFn(x, y, d) { mod[y][x] = d; fn[y][x] = true; }
+        for (i = 0; i < size; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+        function finder(cx, cy) {
+            for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+                var d = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy;
+                if (xx >= 0 && xx < size && yy >= 0 && yy < size) setFn(xx, yy, d !== 2 && d !== 4);
+            }
+        }
+        finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+        var al = ALIGN[version], last = al.length - 1;
+        al.forEach(function (ax, a) { al.forEach(function (ay, b) {
+            if ((a === 0 && b === 0) || (a === 0 && b === last) || (a === last && b === 0)) return;
+            for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) setFn(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+        }); });
+        function formatBits(mask) {
+            var d = (0 << 3) | mask, r = d;                       // level M = 00
+            for (var k = 0; k < 10; k++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+            var bits15 = ((d << 10) | r) ^ 0x5412, k2;
+            for (k2 = 0; k2 <= 5; k2++) setFn(8, k2, bit(bits15, k2));
+            setFn(8, 7, bit(bits15, 6)); setFn(8, 8, bit(bits15, 7)); setFn(7, 8, bit(bits15, 8));
+            for (k2 = 9; k2 < 15; k2++) setFn(14 - k2, 8, bit(bits15, k2));
+            for (k2 = 0; k2 < 8; k2++) setFn(size - 1 - k2, 8, bit(bits15, k2));
+            for (k2 = 8; k2 < 15; k2++) setFn(8, size - 15 + k2, bit(bits15, k2));
+            setFn(8, size - 8, true);
+        }
+        formatBits(0);
+        if (version >= 7) {
+            var rem = version; for (i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+            var vb = (version << 12) | rem;
+            for (i = 0; i < 18; i++) { var c = bit(vb, i), a = size - 11 + (i % 3), b2 = Math.floor(i / 3); setFn(a, b2, c); setFn(b2, a, c); }
+        }
+
+        // --- place codewords
+        var idx = 0, total = out.length * 8 + REMAINDER[version];
+        for (var right = size - 1; right >= 1; right -= 2) {
+            if (right === 6) right = 5;
+            for (var vert = 0; vert < size; vert++) for (var j = 0; j < 2; j++) {
+                var x = right - j, upward = ((right + 1) & 2) === 0, y = upward ? size - 1 - vert : vert;
+                if (!fn[y][x] && idx < total) { mod[y][x] = idx < out.length * 8 ? bit(out[idx >>> 3], 7 - (idx & 7)) : false; idx++; }
+            }
+        }
+
+        // --- masks
+        var MASKS = [
+            function (x, y) { return (x + y) % 2 === 0; }, function (x, y) { return y % 2 === 0; }, function (x, y) { return x % 3 === 0; },
+            function (x, y) { return (x + y) % 3 === 0; }, function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; },
+            function (x, y) { return x * y % 2 + x * y % 3 === 0; }, function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; },
+            function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; }
+        ];
+        function applyMask(m) { for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) if (!fn[y][x] && MASKS[m](x, y)) mod[y][x] = !mod[y][x]; }
+        function line(L) {
+            var p = 0, run = 1, k;
+            for (k = 1; k < L.length; k++) { if (L[k] === L[k - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; }
+            for (k = 0; k + 6 < L.length; k++) {
+                if (L[k] && !L[k + 1] && L[k + 2] && L[k + 3] && L[k + 4] && !L[k + 5] && L[k + 6]) {
+                    var before = k >= 4 && !L[k - 1] && !L[k - 2] && !L[k - 3] && !L[k - 4];
+                    var after = k + 10 < L.length && !L[k + 7] && !L[k + 8] && !L[k + 9] && !L[k + 10];
+                    if (before || after) p += 40;
+                }
+            }
+            return p;
+        }
+        function penalty() {
+            var p = 0, y, x, dark = 0;
+            for (y = 0; y < size; y++) { p += line(mod[y]); var col = []; for (x = 0; x < size; x++) { col.push(mod[x][y]); if (mod[y][x]) dark++; } p += line(col); }
+            for (y = 0; y + 1 < size; y++) for (x = 0; x + 1 < size; x++) { var c = mod[y][x]; if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3; }
+            var t = size * size; p += (Math.ceil(Math.abs(dark * 20 - t * 10) / t) - 1) * 10;
+            return p;
+        }
+        var best = 0, bestP = Infinity;
+        for (var m = 0; m < 8; m++) { applyMask(m); formatBits(m); var pp = penalty(); if (pp < bestP) { bestP = pp; best = m; } applyMask(m); }
+        applyMask(best); formatBits(best);
+        return { size: size, version: version, get: function (x, y) { return x >= 0 && y >= 0 && x < size && y < size && mod[y][x]; } };
+    }
+
+    // Draws the QR (with a 4-module quiet zone) onto a canvas context at (ox, oy), total width px
+    function draw(ctx, text, ox, oy, px, dark, light) {
+        var q = build(text), n = q.size + 8, s = px / n;
+        ctx.fillStyle = light || '#ffffff'; ctx.fillRect(ox, oy, px, px);
+        ctx.fillStyle = dark || '#000000';
+        for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) if (q.get(x, y)) {
+            var x0 = Math.round(ox + (x + 4) * s), y0 = Math.round(oy + (y + 4) * s);
+            ctx.fillRect(x0, y0, Math.round(ox + (x + 5) * s) - x0, Math.round(oy + (y + 5) * s) - y0);
+        }
+        return q;
+    }
+    root.KvQR = { build: build, draw: draw };
+    if (typeof module !== 'undefined') module.exports = root.KvQR;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+    </script>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, query, orderBy, limit, arrayUnion, arrayRemove, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, query, orderBy, limit, arrayUnion, arrayRemove, serverTimestamp, deleteDoc, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -391,10 +656,87 @@
         let toastTimer;
         function toast(msg, isErr) {
             const t = $('toast');
+            clearTimeout(toastTimer);
             t.textContent = msg;
             t.className = 'show' + (isErr ? ' err' : '');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => { t.className = ''; }, 2800);
+            toastTimer = setTimeout(() => { t.className = ''; }, 2500);
+        }
+        $('toast').addEventListener('click', () => { clearTimeout(toastTimer); $('toast').className = ''; });
+
+        // ---------- in-app dialogs (replace the browser prompt / confirm / alert) ----------
+        function openModal(inner) {
+            const back = document.createElement('div');
+            back.className = 'kv-modal-back';
+            back.innerHTML = '<div class="kv-modal" role="dialog" aria-modal="true">' + inner + '</div>';
+            document.body.appendChild(back);
+            return { el: back, box: back.firstChild, close() { back.remove(); } };
+        }
+        function askConfirm(o) {
+            return new Promise((resolve) => {
+                const m = openModal(`<h3>${esc(o.title || 'Please confirm')}</h3><p>${esc(o.text || '')}</p>
+                    <div class="m-btns"><button class="btn btn-outline" data-r="0">${esc(o.cancel || 'Cancel')}</button><button class="btn ${o.danger ? 'btn-danger' : 'btn-gold'}" data-r="1">${esc(o.ok || 'Confirm')}</button></div>`);
+                const done = (v) => { m.close(); resolve(v); };
+                m.box.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => done(b.dataset.r === '1')));
+                m.el.addEventListener('click', (e) => { if (e.target === m.el) done(false); });
+            });
+        }
+        function askInfo(title, text) {
+            return new Promise((resolve) => {
+                const m = openModal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="m-btns"><button class="btn btn-gold" data-r="1">OK</button></div>`);
+                m.box.querySelector('[data-r]').addEventListener('click', () => { m.close(); resolve(); });
+            });
+        }
+        function askText(o) {
+            return new Promise((resolve) => {
+                const m = openModal(`<h3>${esc(o.title)}</h3><p>${esc(o.text || '')}</p>
+                    <input class="text-input" id="kv-ask-input" maxlength="${o.max || 120}" placeholder="${esc(o.placeholder || '')}" value="${esc(o.value || '')}">
+                    <div class="m-btns"><button class="btn btn-outline" data-r="0">${esc(o.cancel || 'Back')}</button><button class="btn ${o.danger ? 'btn-danger' : 'btn-gold'}" data-r="1">${esc(o.ok || 'OK')}</button></div>`);
+                const inp = m.box.querySelector('#kv-ask-input'); setTimeout(() => inp.focus(), 50);
+                const done = (v) => { m.close(); resolve(v); };
+                m.box.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => done(b.dataset.r === '1' ? inp.value : null)));
+                inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(inp.value); });
+                m.el.addEventListener('click', (e) => { if (e.target === m.el) done(null); });
+            });
+        }
+        // 4-box PIN dialog. Resolves 'ok' (PIN matched), 'override' (owner chose Force Complete) or null (closed).
+        function askPin(expected, o) {
+            return new Promise((resolve) => {
+                const m = openModal(`<h3>${esc(o.title)}</h3><p>${esc(o.text || '')}</p>
+                    <div class="pin-boxes" id="pin-boxes">${[0, 1, 2, 3].map((i) => `<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="PIN digit ${i + 1}" data-i="${i}">`).join('')}</div>
+                    <div class="m-msg" id="pin-msg"></div>
+                    <div class="m-btns"><button class="btn btn-outline" data-r="x">Cancel</button>${o.override ? '<button class="btn btn-danger" data-r="o">Force Complete (Owner Override)</button>' : ''}</div>`);
+                const boxes = Array.prototype.slice.call(m.box.querySelectorAll('.pin-boxes input'));
+                const wrap = m.box.querySelector('#pin-boxes'), msg = m.box.querySelector('#pin-msg');
+                setTimeout(() => boxes[0].focus(), 50);
+                const val = () => boxes.map((b) => b.value).join('');
+                const check = () => {
+                    if (val().length < 4) return;
+                    if (val() === String(expected)) { m.close(); resolve('ok'); return; }
+                    msg.textContent = 'Wrong PIN — check with customer';
+                    wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+                    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+                    boxes.forEach((b) => { b.value = ''; }); boxes[0].focus();
+                };
+                boxes.forEach((b, i) => {
+                    b.addEventListener('input', () => {
+                        b.value = b.value.replace(/\D/g, '').slice(-1);
+                        if (b.value && i < 3) boxes[i + 1].focus();
+                        if (b.value) { msg.textContent = ''; check(); }
+                    });
+                    b.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !b.value && i > 0) { boxes[i - 1].value = ''; boxes[i - 1].focus(); } });
+                    b.addEventListener('paste', (e) => {
+                        const t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 4);
+                        if (!t) return; e.preventDefault();
+                        t.split('').forEach((c, k) => { boxes[k].value = c; }); boxes[Math.min(t.length, 3)].focus(); check();
+                    });
+                });
+                m.box.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', async () => {
+                    if (b.dataset.r === 'x') { m.close(); resolve(null); return; }
+                    const sure = await askConfirm({ title: 'Force complete?', text: o.overrideText || 'Complete this order without the customer PIN?', ok: 'Force Complete', danger: true });
+                    if (sure) { m.close(); resolve('override'); }
+                }));
+                m.el.addEventListener('click', (e) => { if (e.target === m.el) { m.close(); resolve(null); } });
+            });
         }
 
         function ago(d) {
@@ -417,6 +759,9 @@
         let adminCfg = {};    // settings/admin (private)
         let ordersReady = false;
         let resvReady = false;
+        let allWaiter = [];
+        let waiterReady = false;
+        let waiterWarned = false;
         let started = false;
         let orderFilter = 'all';
         let permissionShown = false;
@@ -555,8 +900,8 @@
             console.error(err);
             if (err && err.code === 'permission-denied' && !permissionShown) {
                 permissionShown = true;
-                if (ADMIN_CONFIG.USE_FIREBASE_AUTH) { alert('This account is not allowed to open the admin panel. Check the admin email in your Firestore rules.'); logout(); }
-                else alert('Firestore rules are blocking the PIN login. Set USE_FIREBASE_AUTH to true and sign in with the admin email.');
+                if (ADMIN_CONFIG.USE_FIREBASE_AUTH) askInfo('Not allowed', 'This account is not allowed to open the admin panel. Check the admin email in your Firestore rules.').then(() => logout());
+                else askInfo('Blocked by rules', 'Firestore rules are blocking the PIN login. Set USE_FIREBASE_AUTH to true and sign in with the admin email.');
             }
         }
 
@@ -582,6 +927,16 @@
                 }
                 renderDining(); renderBadges();
             }, onListenError);
+
+            onSnapshot(query(collection(db, 'waiter_calls'), where('status', '==', 'Pending')), (snap) => {
+                allWaiter = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => tsOf(a).getTime() - tsOf(b).getTime());
+                if (!waiterReady) { waiterReady = true; }
+                else if (snap.docChanges().some((ch) => ch.type === 'added')) waiterAlert();
+                renderWaiter();
+            }, (err) => {
+                console.error(err);
+                if (!waiterWarned) { waiterWarned = true; toast(err && err.code === 'permission-denied' ? 'Waiter calls need the new Firestore rules (see the PR notes)' : 'Waiter calls could not load', true); }
+            });
 
             onSnapshot(doc(db, 'settings', 'store'), (s) => { store = s.exists() ? s.data() : {}; fillSettings(); renderAll(); renderMenu(); }, () => {});
             onSnapshot(doc(db, 'settings', 'admin'), (s) => { adminCfg = s.exists() ? s.data() : {}; fillSettings(); renderAll(); }, () => {});
@@ -716,8 +1071,12 @@
             if (coins > KavyaRules.coinLimit(sub)) out.push(`Coins used ₹${coins} is above the allowed limit ₹${KavyaRules.coinLimit(sub)}`);
             if (coins > 0 && coupon > 0) out.push('Coins and coupon were used together');
             if (coupon > 0) {
-                const cp = KavyaRules.coupon(o.couponCode, sub);
-                if (!cp.ok || coupon > cp.discount) out.push(`Coupon discount ₹${coupon} is not valid for this bill`);
+                // the coupon may have been switched off or deleted after the order, so only a coupon that still exists can be re-checked
+                const known = KavyaRules.couponList(store).find((c) => String(c.code).toUpperCase() === String(o.couponCode || '').toUpperCase());
+                if (known) {
+                    const allowed = KavyaRules.couponAmount(known, sub);
+                    if (sub < num(known.minSubtotal) || coupon > allowed) out.push(`Coupon discount ₹${coupon} is not valid for this bill`);
+                }
             }
             const expected = sub + gst + delivery - coins - coupon;
             if (Math.abs(expected - num(o.totalAmount)) > 1) out.push(`Bill ₹${num(o.totalAmount)} but expected ₹${expected}`);
@@ -767,12 +1126,20 @@
         }
 
         function paintStorePill() {
-            const open = store.isOpen !== false;
+            const st = KavyaRules.shopState(store);
             const p = $('store-pill');
-            p.textContent = open ? '🟢 OPEN' : '🔴 CLOSED';
-            p.className = 'pill ' + (open ? 'open' : 'closed');
+            p.textContent = st.open ? '🟢 OPEN' : st.reason === 'hours' ? '🌙 AFTER HOURS' : '🔴 CLOSED';
+            p.className = 'pill ' + (st.open ? 'open' : st.reason === 'hours' ? 'hours' : 'closed');
+        }
+        const TWELVE_H = 12 * 3600 * 1000;
+        // The master switch. Everything is saved with merge, so no other setting is touched.
+        // Opening also sets forceOpenUntil, so the OPEN button always wins over Auto-Close.
+        async function setShopOpen(open) {
+            const patch = open ? { isOpen: true, forceOpenUntil: Date.now() + TWELVE_H } : { isOpen: false, forceOpenUntil: 0 };
+            return saveStore(patch);
         }
 
+        const revealedPins = new Set();
         function orderCard(o) {
             const dine = isDine(o);
             const pickup = isPickup(o);
@@ -799,9 +1166,12 @@
                 : pickup
                 ? `<button class="btn btn-status" data-act="status" data-id="${esc(o.id)}" data-to="Out for Delivery">Ready for Pickup 🛍️</button>`
                 : `<button class="btn btn-status" data-act="status" data-id="${esc(o.id)}" data-to="Out for Delivery">Send Out For Delivery 🛵</button>`;
-            else if (o.status === 'Out for Delivery') statusBtn = `<button class="btn btn-status" style="background:#555;color:#fff;" data-act="status" data-id="${esc(o.id)}" data-to="Delivered">${dine ? 'Mark Served ✅' : pickup ? 'Mark Picked Up ✅' : 'Mark Delivered (enter PIN) ✅'}</button>`
-                + ((!dine && !pickup) ? `<button class="btn btn-outline" style="border-color:#b8860b;color:#d4af37;" data-act="force-deliver" data-id="${esc(o.id)}">Force Mark Delivered (Owner Override)</button>` : '');
+            else if (o.status === 'Out for Delivery') statusBtn = `<button class="btn btn-status" style="background:#555;color:#fff;" data-act="status" data-id="${esc(o.id)}" data-to="Delivered">${dine ? 'Mark Served ✅' : pickup ? 'Mark Picked Up (enter PIN) ✅' : 'Mark Delivered (enter PIN) ✅'}</button>`
+                + ((!dine) ? `<button class="btn btn-outline" style="border-color:#b8860b;color:#d4af37;" data-act="force-deliver" data-id="${esc(o.id)}">Force Mark Delivered (Owner Override)</button>` : '');
 
+            const pinLine = ((!dine) && o.deliveryOtp && o.status !== 'Delivered' && o.status !== 'Cancelled') ? `
+                <div class="pin-line"><span>${pickup ? 'Pickup' : 'Delivery'} PIN</span><b>${revealedPins.has(o.id) ? esc(o.deliveryOtp) : '••••'}</b>
+                <button type="button" data-act="view-pin" data-id="${esc(o.id)}" aria-label="${revealedPins.has(o.id) ? 'Hide PIN' : 'View PIN'}"><i class="fa-solid ${revealedPins.has(o.id) ? 'fa-eye-slash' : 'fa-eye'}"></i> ${revealedPins.has(o.id) ? 'Hide' : 'View PIN'}</button></div>` : '';
             const gps = safeUrl(o.gpsLink);
             const info = (dine || pickup) ? '' : `
                 <div class="c-address"><i class="fa-solid fa-location-dot"></i> ${esc(o.address)}</div>
@@ -809,7 +1179,7 @@
 
             const top = dine
                 ? `<div class="table-banner">🪑 TABLE ${esc(o.tableNumber)}</div>`
-                : pickup ? '<div class="del-banner" style="background:#7a5c00;">🛍️ SELF-PICKUP</div>'
+                : pickup ? '<div class="del-banner" style="background:rgba(198,139,44,.22);">🛍️ SELF-PICKUP</div>'
                 : '<div class="del-banner">🛵 HOME DELIVERY</div>';
 
             const phone = esc(o.phone);
@@ -831,6 +1201,7 @@
                     <div class="total-amt">${money(o.totalAmount)}</div>
                     <div class="pay-method ${o.paymentMethod === 'UPI' ? 'pay-upi' : 'pay-cod'}">${esc(o.paymentMethod)} - ${paid ? 'PAID ✅' : 'PENDING ⏳'}</div>
                 </div>
+                ${pinLine}
                 ${prepHtml}
                 <div class="action-buttons">
                     ${(dine || pickup)
@@ -986,6 +1357,10 @@
             const active = document.activeElement && document.activeElement.id;
             const set = (id, v) => { if (active !== id) $(id).value = v; };
             $('set-open').checked = store.isOpen !== false;
+            $('set-autoclose').checked = store.autoClose === true;
+            $('set-rideraccess').checked = store.riderAccess !== false;
+            $('rider-email-txt').textContent = APP.rider_email || '';
+            renderCoupons();
             set('set-closedmsg', store.closedMessage || '');
             set('set-gst', Math.round(gstRate() * 1000) / 10);
             set('set-fee', delFee());
@@ -999,27 +1374,186 @@
         }
 
         // ==========================================
+        // 🔔 WAITER CALLS
+        // ==========================================
+        let audioCtx = null;
+        function chime() {
+            if (muted()) return;
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                [[880, 0], [1175, 0.18], [880, 0.4], [1175, 0.58]].forEach(([f, t]) => {
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+                    const t0 = audioCtx.currentTime + t; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+                    o.start(t0); o.stop(t0 + 0.18);
+                });
+            } catch (e) {}
+        }
+        function waiterAlert() { chime(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+        function renderWaiter() {
+            const el = $('waiter-strip');
+            el.classList.toggle('hidden', allWaiter.length === 0);
+            el.innerHTML = allWaiter.map((w) => `<div class="w-row"><div class="w-txt"><span>🪑 Table ${esc(w.tableNumber)} — ${esc(w.requestType)}</span><small>${esc(ago(tsOf(w)))}</small></div><button type="button" data-act="waiter-attend" data-id="${esc(w.id)}">Mark Attended</button></div>`).join('');
+        }
+
+        // ==========================================
+        // 🎟️ COUPONS (settings/store.coupons, always saved with merge)
+        // ==========================================
+        const couponsNow = () => Array.isArray(store.coupons) ? store.coupons.map((c) => ({ ...c })) : [KavyaRules.defaultCoupon()];
+        function couponDesc(c) {
+            const what = c.type === 'flat' ? `₹${num(c.value)} off` : `${num(c.value)}% off`;
+            return `${what} on food ₹${num(c.minSubtotal)}+ • max ₹${num(c.maxCap)}`;
+        }
+        function renderCoupons() {
+            const list = couponsNow();
+            $('coupon-list').innerHTML = list.length ? list.map((c) => `
+                <div class="cp-row">
+                    <div style="min-width:0;"><div class="cp-code">${esc(c.code)}${Array.isArray(store.coupons) ? '' : ' <small style="color:#A89F91;font-weight:700;">(built-in)</small>'}</div><div class="cp-desc">${esc(couponDesc(c))}</div></div>
+                    <div class="cp-actions">
+                        <label class="switch green" title="On / off"><input type="checkbox" data-cp-toggle="${esc(c.code)}" ${c.active !== false ? 'checked' : ''}><span></span></label>
+                        <button class="icon-btn" data-act="cp-edit" data-code="${esc(c.code)}" aria-label="Edit ${esc(c.code)}"><i class="fa-solid fa-pen"></i></button>
+                        <button class="icon-btn danger" data-act="cp-delete" data-code="${esc(c.code)}" aria-label="Delete ${esc(c.code)}"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`).join('') : '<p style="color:#A89F91;font-size:13px;">No coupons. Customers will see no coupon offer.</p>';
+        }
+        let editingCoupon = null;
+        function resetCouponForm() {
+            editingCoupon = null;
+            ['cp-code', 'cp-value', 'cp-min', 'cp-cap'].forEach((id) => { $(id).value = ''; });
+            $('cp-type').value = 'percent'; $('cp-form-title').textContent = 'Add a coupon'; $('cp-cancel').classList.add('hidden');
+        }
+        function editCoupon(code) {
+            const c = couponsNow().find((x) => x.code === code); if (!c) return;
+            editingCoupon = c.code;
+            $('cp-code').value = c.code; $('cp-type').value = c.type === 'flat' ? 'flat' : 'percent'; $('cp-value').value = c.value; $('cp-min').value = c.minSubtotal; $('cp-cap').value = c.maxCap;
+            $('cp-form-title').textContent = 'Edit ' + c.code; $('cp-cancel').classList.remove('hidden');
+            $('cp-code').scrollIntoView({ block: 'center' });
+        }
+        async function saveCouponForm() {
+            const code = $('cp-code').value.trim().toUpperCase(), type = $('cp-type').value;
+            const value = num($('cp-value').value), min = num($('cp-min').value), cap = num($('cp-cap').value);
+            if (!/^[A-Z0-9]{3,15}$/.test(code)) { toast('Code: 3-15 letters or numbers', true); return; }
+            if (type === 'percent' && (value < 1 || value > 50)) { toast('Percent must be between 1 and 50', true); return; }
+            if (type === 'flat' && (value < 1 || value > 2000)) { toast('Flat amount must be between ₹1 and ₹2000', true); return; }
+            if (min < 0 || min > 100000) { toast('Enter a valid minimum subtotal', true); return; }
+            if (!(cap >= 1) || cap > 2000) { toast('Max discount cap is required (₹1 - ₹2000)', true); return; }
+            if (type === 'flat' && cap < value) { toast('Max cap must be at least the flat amount', true); return; }
+            const list = couponsNow();
+            if (list.some((c) => c.code === code && c.code !== editingCoupon)) { toast('This code already exists', true); return; }
+            const entry = { code, type, value: Math.floor(value), minSubtotal: Math.floor(min), maxCap: Math.floor(cap), active: true };
+            const i = list.findIndex((c) => c.code === editingCoupon);
+            if (i > -1) { entry.active = list[i].active !== false; list[i] = entry; } else list.push(entry);
+            if (await saveStore({ coupons: list })) { toast('Coupon saved'); resetCouponForm(); }
+        }
+
+        // ==========================================
+        // 🪑 TABLE QR CODES (made on this device with the local generator)
+        // ==========================================
+        const TABLES = (APP.table_count || 15);
+        let logoImg = undefined;      // undefined = not tried yet, null = no logo uploaded (emblem is drawn instead)
+        function loadLogo() {
+            if (logoImg !== undefined) return Promise.resolve(logoImg);
+            return new Promise((res) => { const im = new Image(); im.onload = () => { logoImg = im; res(im); }; im.onerror = () => { logoImg = null; res(null); }; im.src = APP.logo_path || 'images/logo.png'; });
+        }
+        function qrBase() {
+            let b = (ls.get('kavya_qr_base', '') || '').trim() || (ADMIN_CONFIG.API_BASE || '').trim();
+            if (!b && /^https?:/.test(location.origin) && !/localhost|127\.0\.0\.1/.test(location.hostname)) b = location.origin;
+            return b.replace(/\/+$/, '');
+        }
+        const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+        function drawTent(canvas, n, base, logo) {
+            const W = 600, H = 900; canvas.width = W; canvas.height = H;
+            const c = canvas.getContext('2d');
+            c.fillStyle = '#0B0A09'; c.fillRect(0, 0, W, H);
+            c.strokeStyle = '#D9A84E'; c.lineWidth = 3; rr(c, 14, 14, W - 28, H - 28, 26); c.stroke();
+            c.strokeStyle = 'rgba(217,168,78,.35)'; c.lineWidth = 1; rr(c, 24, 24, W - 48, H - 48, 20); c.stroke();
+            // logo or emblem
+            const lx = W / 2 - 44, ly = 52;
+            if (logo) { c.save(); rr(c, lx, ly, 88, 88, 20); c.clip(); c.drawImage(logo, lx, ly, 88, 88); c.restore(); }
+            else { const g = c.createLinearGradient(lx, ly, lx + 88, ly + 88); g.addColorStop(0, '#1b1713'); g.addColorStop(1, '#0B0A09'); c.fillStyle = g; rr(c, lx, ly, 88, 88, 20); c.fill(); c.strokeStyle = '#D9A84E'; c.lineWidth = 2; rr(c, lx, ly, 88, 88, 20); c.stroke(); c.fillStyle = '#F2C97D'; c.font = '800 54px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('K', W / 2, ly + 48); }
+            c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+            c.fillStyle = '#F8F1E5'; c.font = '800 30px "Nunito", Arial, sans-serif'; c.fillText('Kavya Family Restaurant', W / 2, 182);
+            c.fillStyle = '#A89F91'; c.font = 'italic 17px Georgia, serif'; c.fillText('Where Every Meal Feels Like Home', W / 2, 210);
+            const g2 = c.createLinearGradient(150, 0, 450, 0); g2.addColorStop(0, 'rgba(217,168,78,0)'); g2.addColorStop(.5, '#D9A84E'); g2.addColorStop(1, 'rgba(217,168,78,0)'); c.fillStyle = g2; c.fillRect(150, 228, 300, 2);
+            c.fillStyle = '#F2C97D'; c.font = '900 64px "Nunito", Arial, sans-serif'; c.fillText('Table ' + n, W / 2, 298);
+            // QR on a white tile
+            const qx = W / 2 - 220, qy = 326, qs = 440;
+            c.fillStyle = '#ffffff'; rr(c, qx - 12, qy - 12, qs + 24, qs + 24, 18); c.fill();
+            KvQR.draw(c, base + '/?table=' + n, qx, qy, qs, '#000000', '#ffffff');
+            c.fillStyle = '#F8F1E5'; c.font = '800 34px "Nunito", Arial, sans-serif'; c.fillText("Scan to Order", W / 2, 852);
+        }
+        let qrBusy = 0;
+        async function renderQrs() {
+            const inp = $('qr-base'); if (document.activeElement !== inp) inp.value = qrBase();
+            const base = (inp.value || '').trim().replace(/\/+$/, '');
+            const grid = $('qr-grid');
+            if (!/^https?:\/\/.+/.test(base)) { grid.innerHTML = '<p class="empty"><i class="fa-solid fa-qrcode"></i>Type your website address above (for example https://your-site.vercel.app) to make the QR codes.</p>'; return; }
+            // same address and the cards are already drawn: leave them alone, otherwise a rebuild between
+            // mousedown and mouseup (the input blurs when a button is pressed) would swallow the tap
+            if (grid.dataset.base === base && grid.querySelector('canvas')) return;
+            const token = ++qrBusy;
+            const logo = await loadLogo();
+            if (token !== qrBusy) return;
+            grid.innerHTML = ''; grid.dataset.base = base;
+            for (let n = 1; n <= TABLES; n++) {
+                const card = document.createElement('div'); card.className = 'qr-card';
+                const cv = document.createElement('canvas'); cv.dataset.table = n; cv.setAttribute('aria-label', 'QR code for table ' + n);
+                drawTent(cv, n, base, logo);
+                const bt = document.createElement('button'); bt.className = 'btn btn-outline'; bt.dataset.act = 'qr-download'; bt.dataset.table = n; bt.innerHTML = '<i class="fa-solid fa-download"></i> Download PNG';
+                card.appendChild(cv); card.appendChild(bt); grid.appendChild(card);
+            }
+        }
+        function downloadQr(n) {
+            const cv = document.querySelector('#qr-grid canvas[data-table="' + n + '"]'); if (!cv) { toast('Enter your website address first', true); return; }
+            cv.toBlob((blob) => {
+                if (!blob) { toast('Could not make the PNG', true); return; }
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kavya-table-' + n + '.png';
+                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+            }, 'image/png');
+        }
+        function printAllQrs() {
+            const cvs = Array.prototype.slice.call(document.querySelectorAll('#qr-grid canvas'));
+            if (!cvs.length) { toast('Enter your website address first', true); return; }
+            const imgs = cvs.map((c) => '<div class="c"><img src="' + c.toDataURL('image/png') + '" alt=""></div>').join('');
+            const html = '<!doctype html><html><head><meta charset="utf-8"><title>Kavya table QR cards</title><style>@page{size:A4;margin:5mm} body{margin:0;background:#fff} .c{width:100mm;height:140mm;display:inline-block;vertical-align:top;page-break-inside:avoid;box-sizing:border-box;padding:2mm} .c img{width:100%;height:100%;object-fit:contain;display:block} .c:nth-child(4n){page-break-after:always}</style></head><body>' + imgs + '</body></html>';
+            const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'; document.body.appendChild(f);
+            f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+            setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 4000); }, 500);
+        }
+
+        // ==========================================
         // 🖨️ KOT PRINT + WHATSAPP
         // ==========================================
         function printKOT(o) {
-            const dine = isDine(o);
-            const rows = (o.items || []).map((it) => `<tr><td class="q">${esc(it.quantity)}x</td><td>${esc(it.name)}<br><small>${esc(it.variant || '')}${it.spice && it.spice !== 'None' ? ' | ' + esc(spiceLabel(it.spice)) : ''}</small></td></tr>`).join('');
-            const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-                @page{margin:3mm} body{font-family:monospace;width:72mm;font-size:13px;color:#000}
-                h1{font-size:16px;text-align:center;margin:0 0 4px} .big{font-size:26px;text-align:center;font-weight:bold;border:2px solid #000;margin:6px 0;padding:4px}
-                td{vertical-align:top;padding:3px 0} .q{width:36px;font-weight:bold;font-size:15px} small{font-size:11px} hr{border:0;border-top:1px dashed #000}
+            const dine = isDine(o), pickup = isPickup(o);
+            const type = dine ? 'DINE-IN TABLE #' + esc(o.tableNumber) : pickup ? 'SELF-PICKUP' : 'DELIVERY';
+            const d = tsOf(o);
+            const rows = (o.items || []).map((it) => `<tr><td class="q">${esc(it.quantity)} &times;</td><td class="n"><b>${esc(it.name)}</b>${it.variant && it.variant !== 'Regular' ? ' <span class="v">(' + esc(it.variant) + ')</span>' : ''}${it.spice && it.spice !== 'None' ? '<br><span class="s">Spice: ' + esc(spiceLabel(it.spice)) + '</span>' : ''}</td></tr>`).join('');
+            const paid = o.paymentStatus === 'Paid';
+            const pay = o.paymentMethod === 'UPI' ? (paid ? 'PAID - UPI' : 'UPI - VERIFY PAYMENT') : (paid ? 'PAID - CASH' : 'COD - Collect ' + '₹' + num(o.totalAmount));
+            const html = `<!doctype html><html><head><meta charset="utf-8"><title>KOT ${esc(o.orderId)}</title><style>
+                @page{margin:4mm} body{font-family:Arial,Helvetica,sans-serif;width:72mm;margin:0 auto;font-size:13px;color:#000;text-align:center}
+                .logo{width:46px;height:46px;object-fit:contain;display:block;margin:0 auto 4px} .emb{width:44px;height:44px;line-height:44px;border:2px solid #000;border-radius:10px;margin:0 auto 4px;font:bold 26px Georgia,serif}
+                h1{font-size:16px;margin:2px 0 0;letter-spacing:.5px} .tag{font-size:11px;font-style:italic;margin-bottom:6px}
+                .type{font-size:22px;font-weight:bold;border:3px solid #000;margin:8px 0;padding:6px 4px}
+                .meta{text-align:left;font-size:12px;line-height:1.55;border-top:1px dashed #000;border-bottom:1px dashed #000;padding:6px 0;margin-bottom:6px}
+                table{width:100%;border-collapse:collapse;text-align:left} td{vertical-align:top;padding:4px 0;border-bottom:1px dotted #999} .q{width:42px;font-weight:bold;font-size:15px;white-space:nowrap} .n{font-size:14px} .v{font-size:12px} .s{font-size:12px;font-weight:bold}
+                .pay{font-size:16px;font-weight:bold;border:2px solid #000;border-radius:6px;margin-top:10px;padding:6px} .prep{margin-top:6px;font-size:12px}
             </style></head><body>
-                <h1>KAVYA - KITCHEN TICKET</h1>
-                <div class="big">${dine ? 'TABLE ' + esc(o.tableNumber) : isPickup(o) ? 'SELF-PICKUP' : 'DELIVERY'}</div>
-                <div>Order: ${esc(o.orderId)}<br>Time: ${esc(tsOf(o).toLocaleTimeString('en-IN'))}</div><hr>
-                <table>${rows}</table><hr>
-                <div style="text-align:center">${o.prepMinutes ? 'Prep: ' + esc(o.prepMinutes) + ' min' : ''}</div>
+                <img class="logo" src="${esc(APP.logo_path || 'images/logo.png')}" alt="" onerror="this.outerHTML='<div class=&quot;emb&quot;>K</div>'">
+                <h1>KAVYA FAMILY RESTAURANT</h1><div class="tag">Where Every Meal Feels Like Home</div>
+                <div class="type">${type}</div>
+                <div class="meta"><b>Order:</b> ${esc(o.orderId)}<br><b>Date &amp; Time:</b> ${esc(d.toLocaleDateString('en-IN'))} ${esc(d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }))}<br><b>Customer:</b> ${esc(o.customer)}<br><b>Phone:</b> ${esc(o.phone)}</div>
+                <table>${rows}</table>
+                <div class="pay">${esc(pay)}</div>
+                ${o.prepMinutes ? '<div class="prep">Prep: ' + esc(o.prepMinutes) + ' min</div>' : ''}
             </body></html>`;
             const f = document.createElement('iframe');
             f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
             document.body.appendChild(f);
             f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-            setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 3000); }, 300);
+            setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 3000); }, 700);
         }
 
         function riderLink(text) {
@@ -1050,12 +1584,12 @@
             const o = findOrder(id); if (!o) return;
             const patch = { status: to, updatedAt: serverTimestamp() };
             if (to === 'Delivered') {
-                if (!isDine(o) && !isPickup(o) && o.deliveryOtp) {
-                    // home delivery: the customer's 4-digit PIN confirms the hand-over
-                    const typed = prompt(`Ask the customer for the 4-digit Delivery PIN for ${o.orderId}:`);
-                    if (typed === null) return;
-                    if (String(typed).trim() !== String(o.deliveryOtp)) { toast('Wrong PIN. Order not marked delivered.', true); return; }
-                } else if (!confirm(isDine(o) ? 'Mark this order as served?' : isPickup(o) ? 'Mark this order as picked up?' : 'Mark this order as delivered?')) return;
+                if (!isDine(o) && o.deliveryOtp) {
+                    // home delivery AND self-pickup: the customer's 4-digit PIN confirms the hand-over
+                    const r = await askPin(o.deliveryOtp, { title: isPickup(o) ? 'Pickup PIN' : 'Delivery PIN', text: `Ask the customer for the 4-digit PIN for ${o.orderId}.`, override: true, overrideText: `Complete ${o.orderId} without the customer's PIN?` });
+                    if (r === null) return;
+                    if (r === 'override') { patch.deliveredBy = 'owner-override'; }
+                } else if (!(await askConfirm({ title: isDine(o) ? 'Mark as served?' : isPickup(o) ? 'Mark as picked up?' : 'Mark as delivered?', text: o.orderId, ok: 'Yes, done' }))) return;
                 patch.completedAt = serverTimestamp();
             }
             if (await write('status update', () => updateDoc(orderRef(id), patch))) { stopAlarm(); toast('Updated'); }
@@ -1063,12 +1597,12 @@
         // Owner override: customer phone off / PIN lost, the order must never stay stuck
         async function forceDeliver(id) {
             const o = findOrder(id); if (!o) return;
-            if (!confirm(`Force mark ${o.orderId} as DELIVERED without the customer's PIN?`)) return;
-            if (await write('force deliver', () => updateDoc(orderRef(id), { status: 'Delivered', completedAt: serverTimestamp(), deliveredBy: 'owner-override', updatedAt: serverTimestamp() }))) { stopAlarm(); toast('Marked delivered (override)'); }
+            if (!(await askConfirm({ title: 'Force complete?', text: `Complete ${o.orderId} without the customer's PIN?`, ok: 'Force Complete', danger: true }))) return;
+            if (await write('force deliver', () => updateDoc(orderRef(id), { status: 'Delivered', completedAt: serverTimestamp(), deliveredBy: 'owner-override', updatedAt: serverTimestamp() }))) { stopAlarm(); toast('Completed (owner override)'); }
         }
         async function cancelOrder(id) {
             const o = findOrder(id); if (!o) return;
-            const reason = prompt(`Cancel order ${o.orderId}?\nType a reason (shown to the customer). Press Cancel to keep the order.`, 'Item not available');
+            const reason = await askText({ title: `Cancel order ${o.orderId}?`, text: 'Type a reason (shown to the customer).', value: 'Item not available', ok: 'Cancel order', cancel: 'Keep order', danger: true });
             if (reason === null) return;
             if (await write('cancel order', () => updateDoc(orderRef(id), { status: 'Cancelled', cancelReason: reason.trim().slice(0, 120) || 'Cancelled by restaurant', updatedAt: serverTimestamp() }))) { stopAlarm(); toast('Order cancelled'); }
         }
@@ -1100,7 +1634,7 @@
                 case 'closetable': {
                     const t = b.dataset.table;
                     const list = activeOrders().filter((o) => isDine(o) && String(o.tableNumber) === t);
-                    if (!confirm(`Close Table ${t}? ${list.length} order(s) will be marked SERVED and PAID.`)) break;
+                    if (!(await askConfirm({ title: `Close Table ${t}?`, text: `${list.length} order(s) will be marked SERVED and PAID.`, ok: 'Close table' }))) break;
                     if (await write('close table', () => Promise.all(list.map((o) => updateDoc(orderRef(o.id), { status: 'Delivered', paymentStatus: 'Paid', completedAt: serverTimestamp(), updatedAt: serverTimestamp() }))))) toast(`Table ${t} closed`);
                     break;
                 }
@@ -1111,7 +1645,24 @@
                     break;
                 }
                 case 'export-csv': exportCsv(); break;
-                case 'toggle-store': { const open = store.isOpen !== false; if (confirm(open ? 'Stop accepting new orders?' : 'Start accepting orders again?')) await saveStore({ isOpen: !open }); break; }
+                case 'toggle-store': {
+                    const st = KavyaRules.shopState(store);
+                    if (st.open) { if (await askConfirm({ title: 'Stop accepting orders?', text: 'Customers will not be able to place new orders.', ok: 'Close now', danger: true })) await setShopOpen(false); }
+                    else if (await askConfirm({ title: 'Start accepting orders?', text: st.reason === 'hours' ? 'It is outside shop hours. The kitchen stays open for the next 12 hours.' : 'Customers can order again.', ok: 'Open now' })) await setShopOpen(true);
+                    break;
+                }
+                case 'view-pin': { if (revealedPins.has(id)) revealedPins.delete(id); else { revealedPins.add(id); setTimeout(() => { revealedPins.delete(id); renderOrders(); }, 10000); } renderOrders(); break; }
+                case 'waiter-attend': await write('waiter call', () => updateDoc(doc(db, 'waiter_calls', id), { status: 'Attended', attendedAt: serverTimestamp() })); break;
+                case 'cp-save': await saveCouponForm(); break;
+                case 'cp-cancel': resetCouponForm(); break;
+                case 'cp-edit': editCoupon(b.dataset.code); break;
+                case 'cp-delete': {
+                    if (!(await askConfirm({ title: `Delete ${b.dataset.code}?`, text: 'Customers will no longer be able to use this coupon.', ok: 'Delete', danger: true }))) break;
+                    if (await saveStore({ coupons: couponsNow().filter((c) => c.code !== b.dataset.code) })) { toast('Coupon deleted'); resetCouponForm(); }
+                    break;
+                }
+                case 'qr-download': downloadQr(num(b.dataset.table)); break;
+                case 'qr-print-all': printAllQrs(); break;
                 case 'toggle-mute': ls.set('kavya_mute', muted() ? '0' : '1'); paintMute(); if (muted()) stopAlarm(); break;
                 case 'lock-now': lockNow(); break;
                 case 'logout': await logout(); break;
@@ -1145,20 +1696,30 @@
             if (t.dataset && t.dataset.soldout) {
                 const ok = await write('sold out', () => setDoc(doc(db, 'settings', 'store'), { soldOut: t.checked ? arrayUnion(t.dataset.soldout) : arrayRemove(t.dataset.soldout), updatedAt: serverTimestamp() }, { merge: true }));
                 if (!ok) t.checked = !t.checked;
+            } else if (t.dataset && t.dataset.cpToggle) {
+                const list = couponsNow(); const c = list.find((x) => x.code === t.dataset.cpToggle);
+                if (c) { c.active = t.checked; if (!(await saveStore({ coupons: list }))) t.checked = !t.checked; else toast(t.checked ? 'Coupon ON' : 'Coupon OFF'); }
             } else if (t.id === 'set-open') {
-                if (!(await saveStore({ isOpen: t.checked }))) t.checked = !t.checked;
+                if (!(await setShopOpen(t.checked))) t.checked = !t.checked;
+            } else if (t.id === 'set-autoclose') {
+                if (await saveStore({ autoClose: t.checked })) toast(t.checked ? 'Auto-close is ON' : 'Auto-close is OFF'); else t.checked = !t.checked;
+            } else if (t.id === 'set-rideraccess') {
+                if (await saveStore({ riderAccess: t.checked })) toast(t.checked ? 'Rider app is ON' : 'Rider app is OFF'); else t.checked = !t.checked;
+            } else if (t.id === 'qr-base') {
+                ls.set('kavya_qr_base', t.value.trim()); renderQrs();
             } else if (t.id === 'set-volume') { ls.set('kavya_volume', t.value); }
             else if (t.id === 'set-wake') { ls.set('kavya_wake', t.checked ? '1' : '0'); initWake(); }
             else if (t.id === 'set-autolock') { ls.set('kavya_autolock', String(Math.max(0, Math.min(120, parseInt(t.value, 10) || 0)))); resetIdle(); toast('Auto-lock saved'); }
         });
 
-        const VIEWS = ['orders', 'tables', 'dining', 'history', 'dashboard', 'menu', 'settings'];
+        const VIEWS = ['orders', 'tables', 'dining', 'history', 'dashboard', 'menu', 'qrs', 'settings'];
         $('tabs').addEventListener('click', (e) => {
             const b = e.target.closest('[data-tab]'); if (!b) return;
             VIEWS.forEach((v) => { $('view-' + v).classList.toggle('hidden', v !== b.dataset.tab); });
             document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === b));
             if (b.dataset.tab === 'menu') renderMenu();
             if (b.dataset.tab === 'settings') fillSettings();
+            if (b.dataset.tab === 'qrs') renderQrs();
             window.scrollTo(0, 0);
         });
 

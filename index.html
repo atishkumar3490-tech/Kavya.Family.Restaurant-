@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Kavya Family Restaurant - Order Online & Dine-in</title>
     <meta name="description" content="Order biryani, rolls, chowmein, paneer, chicken curries and tandoori breads from Kavya Family Restaurant, Patna. Home delivery and table ordering.">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#0B0A09">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
@@ -17,18 +17,32 @@
 
     <link rel="stylesheet" href="core.css">
     <link rel="stylesheet" href="premium.css">
+    <script>
+    // Logo fallback: if images/logo.png is not uploaded yet (or fails), swap it for a styled "Kavya" emblem. No broken-image icon, ever.
+    window.kvLogoFail = function (img) {
+        try {
+            img.onerror = null;
+            var e = document.createElement('span');
+            e.className = 'kv-emblem ' + (img.getAttribute('data-emblem') || '');
+            e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'Kavya');
+            e.textContent = 'K';
+            img.replaceWith(e);
+        } catch (x) {}
+    };
+    </script>
 </head>
 <body class="zomato-body">
 
     <div id="splash-screen" class="z-splash">
         <div class="z-splash-content">
+            <img class="kv-logo kv-logo-lg" src="images/logo.png" alt="Kavya Family Restaurant" data-emblem="lg" onerror="kvLogoFail(this)">
             <h1 class="z-brand-3d">KAVYA</h1>
             <p class="z-sub-brand">FAMILY RESTAURANT</p>
             <div class="z-shimmer-line"></div>
         </div>
     </div>
 
-    <div id="toast-container" class="z-toast-hidden" role="status" aria-live="polite">
+    <div id="toast-container" class="z-toast-hidden" role="status" aria-live="polite" onclick="UI.hideToast()">
         <i id="toast-icon" class="fa-solid fa-circle-check"></i>
         <span id="toast-message">Notification</span>
     </div>
@@ -45,14 +59,24 @@
     <!-- The spice / size popup is built by app.js (only dishes flagged needsSpice in data.js show spice levels). -->
 
     <div id="home-page" class="z-page active-page">
-        <div class="z-red-header-zone">
+        <div class="z-red-header-zone" id="hero-zone" data-slide="0">
+            <!-- Colour-morphing background: the whole top section slowly changes colour with the banner slide -->
+            <div class="z-hero-bgs" aria-hidden="true">
+                <i class="z-hero-bg on" data-i="0"></i>
+                <i class="z-hero-bg" data-i="1"></i>
+                <i class="z-hero-bg" data-i="2"></i>
+            </div>
+
             <header class="z-sticky-nav" id="main-header">
                 <div class="z-header-row">
-                    <div class="z-loc-box" onclick="requestHighAccuracyGPS()">
-                        <i class="fa-solid fa-location-dot z-loc-pin"></i>
-                        <div class="z-loc-text">
-                            <span class="z-loc-title" id="user-location">Ramkrishna Nagar <i class="fa-solid fa-chevron-down text-xs"></i></span>
-                            <span class="z-loc-sub">Patna, Bihar, India</span>
+                    <div class="z-header-left">
+                        <div class="z-brand-mark" onclick="openPage('login-page')"><img class="kv-logo" src="images/logo.png" alt="Kavya" data-emblem="sm" onerror="kvLogoFail(this)"></div>
+                        <div class="z-loc-box" onclick="requestHighAccuracyGPS()">
+                            <i class="fa-solid fa-location-dot z-loc-pin"></i>
+                            <div class="z-loc-text">
+                                <span class="z-loc-title" id="user-location">Ramkrishna Nagar <i class="fa-solid fa-chevron-down text-xs"></i></span>
+                                <span class="z-loc-sub">Patna, Bihar, India</span>
+                            </div>
                         </div>
                     </div>
                     <div class="z-header-right">
@@ -60,7 +84,7 @@
                             <i class="fa-solid fa-coins"></i> <span id="top-coin-bal">50</span>
                         </div>
                         <div class="z-profile-btn" onclick="openPage('login-page')">
-                            <img id="nav-profile-pic" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23222'/%3E%3Ctext x='20' y='27' font-size='18' text-anchor='middle' fill='%23fff' font-family='Arial'%3EL%3C/text%3E%3C/svg%3E" alt="Profile">
+                            <img id="nav-profile-pic" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23161412'/%3E%3Ctext x='20' y='27' font-size='18' text-anchor='middle' fill='%23D9A84E' font-family='Arial'%3EL%3C/text%3E%3C/svg%3E" alt="Profile">
                         </div>
                     </div>
                 </div>
@@ -77,29 +101,39 @@
             </header>
 
             <div id="dynamic-greeting" class="bespoke-greeting"></div>
+            <div id="table-pill-slot"></div>
 
+            <!-- Fixed height + touch-action: pan-y, so swiping sideways changes slide and vertical scroll is never blocked -->
             <div class="z-banner-wrap" id="banner-slider">
-                <div class="z-promo-card slide active-slide" id="banner-1">
-                    <div class="z-shine"></div>
+                <div class="z-promo-card slide active-slide" id="banner-1" data-i="0">
                     <div class="banner-content">
-                        <h2 class="z-banner-title">10% OFF ON FIRST ORDER</h2>
-                        <p class="z-banner-sub">Experience the authentic taste of Kavya</p>
+                        <h2 class="z-banner-title" id="banner-offer-title">FREE DELIVERY ON ₹499+</h2>
+                        <p class="z-banner-sub" id="banner-offer-sub">EARN 3% KAVYA COINS</p>
                     </div>
                 </div>
-                <div class="z-promo-card slide hidden-slide" id="banner-2">
-                    <div class="z-shine"></div>
+                <div class="z-promo-card slide" id="banner-2" data-i="1">
                     <div class="banner-content">
-                        <h2 class="z-banner-title">DINING CARNIVAL 🍽️</h2>
-                        <p class="z-banner-sub">Book a table & get ₹175 extra OFF</p>
+                        <h2 class="z-banner-title">Where Every Meal Feels Like Home</h2>
+                        <p class="z-banner-sub">FAMILY DINING • INSTANT CONFIRMATION</p>
                     </div>
                 </div>
-                <div class="z-promo-card slide hidden-slide" id="banner-3">
-                    <div class="z-shine"></div>
+                <div class="z-promo-card slide" id="banner-3" data-i="2">
                     <div class="banner-content">
-                        <h2 class="z-banner-title" style="color:var(--z-gold);">EARN KAVYA COINS</h2>
-                        <p class="z-banner-sub" style="color:#ccc;">Pay upto 10% of your bill using coins</p>
+                        <h2 class="z-banner-title">Special Leg Biryani, Tandoor &amp; Kebabs</h2>
+                        <p class="z-banner-sub">FRESHLY MADE IN OUR KITCHEN</p>
                     </div>
                 </div>
+                <div class="z-dots" id="banner-dots" role="tablist" aria-label="Offers">
+                    <button type="button" class="on" data-i="0" aria-label="Offer 1"></button>
+                    <button type="button" data-i="1" aria-label="Offer 2"></button>
+                    <button type="button" data-i="2" aria-label="Offer 3"></button>
+                </div>
+            </div>
+
+            <div class="z-time-pills" id="time-pills">
+                <span class="z-pill" data-from="11" data-to="16">Lunch Specials <small>11 AM–4 PM</small></span>
+                <span class="z-pill" data-from="16" data-to="19">Evening Cravings <small>4–7 PM</small></span>
+                <span class="z-pill" data-from="19" data-to="23">Royal Dinner &amp; Tandoor <small>7–11 PM</small></span>
             </div>
 
         </div>
@@ -112,14 +146,7 @@
         <main class="z-feed-container" id="menu-items-container">
             </main>
 
-        <div class="legend-watermark-container">
-            <div class="legend-watermark-box">
-                <span class="legend-watermark-text">
-                    <i class="fa-solid fa-bolt legend-bolt-icon"></i>
-                    Powered by <strong class="legend-brand-name">LEGEND</strong>
-                </span>
-            </div>
-        </div>
+        <div class="z-powered">POWERED BY LEGEND</div>
 
     </div>
 
@@ -135,26 +162,14 @@
             <div class="z-dining-canvas">
                 <div class="z-dining-overlay"></div>
                 <div class="z-dining-text">
-                    <h3 class="z-brand-3d">DINING CARNIVAL</h3>
-                    <p>Extra ₹175 OFF on first booking</p>
+                    <img class="kv-logo kv-logo-lg" src="images/logo.png" alt="Kavya Family Restaurant" data-emblem="lg" onerror="kvLogoFail(this)">
+                    <h3 class="z-dining-title">FAMILY DINING</h3>
+                    <p>Where Every Meal Feels Like Home</p>
                 </div>
             </div>
 
-            <div class="z-dining-body">
-                <h4 class="z-section-title" style="padding: 20px;">Reserve a Table</h4>
-                <div class="z-card" style="margin: 0 20px;">
-                    <label class="z-label text-muted">Number of Guests</label>
-                    <div class="z-counter-box">
-                        <button onclick="updateGuests(-1)">-</button>
-                        <span id="guest-count" style="color:#fff; font-weight:800; font-size:18px;">2 Guests</span>
-                        <button onclick="updateGuests(1)">+</button>
-                    </div>
-
-                    <label class="z-label text-muted mt-15" style="display:block;">Select Time Slot</label>
-                    <input type="time" class="z-input mt-5" value="19:30">
-
-                    <button class="z-gold-btn mt-20" onclick="reserveTable(this)">Confirm Reservation</button>
-                </div>
+            <div class="z-dining-body" id="dining-body">
+                <div id="dining-form"></div>
             </div>
         </div>
     </div>

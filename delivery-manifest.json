@@ -1,0 +1,15 @@
+{
+  "name": "Kavya Rider",
+  "short_name": "Kavya Rider",
+  "description": "Kavya Family Restaurant - delivery partner app",
+  "start_url": "./delivery.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0A09",
+  "theme_color": "#0B0A09",
+  "icons": [
+    { "src": "images/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230B0A09'/%3E%3Crect x='14' y='14' width='484' height='484' rx='100' fill='none' stroke='%23D9A84E' stroke-width='10'/%3E%3Ctext x='256' y='346' font-size='300' font-weight='800' text-anchor='middle' fill='%23F2C97D' font-family='Georgia,serif'%3EK%3C/text%3E%3C/svg%3E", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
