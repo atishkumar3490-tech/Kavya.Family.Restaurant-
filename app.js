@@ -1262,6 +1262,7 @@ window.placeOrder = async function(method) {
         return;
     }
     const savedDocId = docId || (orderRef && orderRef.id) || null;
+    notifyAdmin('order', savedDocId);      // non-blocking: rings the admin phone
 
     // ✅ Saved: now it is safe to use the coins and clear the cart
     if (coinsUsed > 0) Auth.deductCoins(coinsUsed);
@@ -1309,6 +1310,20 @@ function clearActiveOrder() {
     const banner = document.getElementById('active-order-banner');
     if (banner) banner.remove();
     document.body.classList.remove('has-minicart');
+}
+
+// 🔔 Tells the restaurant's phone app about a new order / table request.
+// Fire-and-forget: it is never awaited and every error is swallowed, so a failing notification can never affect the customer.
+function notifyAdmin(type, id) {
+    try {
+        if (!id || typeof fetch !== 'function') return;
+        fetch('/api/notify-admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: type, id: id }),
+            keepalive: true            // still completes if the UPI app opens right after
+        }).catch(function () {});
+    } catch (e) {}
 }
 
 // 🪙 Coins are credited only when the order reaches Delivered (3% of the food value), once per order.
@@ -1629,6 +1644,8 @@ window.reserveTable = async function(btnArg) {
             docId = ref.id;
         }
         
+        notifyAdmin('reservation', docId);     // non-blocking: rings the admin phone
+
         // Save to local storage to show status
         localStorage.setItem('kavya_dining_status', JSON.stringify({ id: resId, docId: docId, guests: tableGuests, time: time, status: 'Pending Confirmation ⏳', state: 'Pending', note: '' }));
         window.checkDiningStatus();
