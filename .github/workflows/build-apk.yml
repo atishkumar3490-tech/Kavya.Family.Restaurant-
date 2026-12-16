@@ -11,10 +11,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -41,10 +41,35 @@ jobs:
           npm run android:add
           npm run android:sync
 
+      - name: Apply Kavya logo as Android app icon
+        run: |
+          if [ ! -f "logo.png" ]; then
+            echo "ERROR: logo.png not found in repository root!"
+            exit 1
+          fi
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+          fi
+          RES_DIR="android/app/src/main/res"
+          for spec in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+            IFS=: read -r density size fg_size <<< "$spec"
+            DIR="$RES_DIR/mipmap-$density"
+            mkdir -p "$DIR"
+            rm -f "$DIR"/ic_launcher*.png "$DIR"/ic_launcher*.webp
+            convert logo.png -auto-orient -resize "${size}x${size}" -background "#12100E" -gravity center -extent "${size}x${size}" "$DIR/ic_launcher.png"
+            cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_round.png"
+            convert -size "${fg_size}x${fg_size}" xc:"#12100E" "$DIR/ic_launcher_background.png"
+            inner=$((fg_size * 66 / 100))
+            convert logo.png -auto-orient -resize "${inner}x${inner}" -background none -gravity center -extent "${fg_size}x${fg_size}" "$DIR/ic_launcher_foreground.png"
+          done
+          mkdir -p "$RES_DIR/mipmap-anydpi-v26"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n' > "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml"
+          cp "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml" "$RES_DIR/mipmap-anydpi-v26/ic_launcher_round.xml"
+
       - name: Build Debug APK
         run: |
           chmod +x android/gradlew
-          npm run android:apk
+          cd android && ./gradlew assembleDebug
 
       - name: Upload Kavya Admin APK
         uses: actions/upload-artifact@v4
