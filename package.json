@@ -5,7 +5,7 @@
   "description": "Kavya Family Restaurant: customer storefront (static), admin panel, push-notification API and Android admin app (Capacitor).",
   "engines": { "node": ">=18" },
   "kavya": {
-    "apiBase": "https://YOUR-SITE.vercel.app"
+    "apiBase": "https://kavyafamilyrestaurant.vercel.app"
   },
   "scripts": {
     "www": "node scripts/build-www.js",
