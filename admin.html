@@ -223,6 +223,16 @@
 </head>
 <body>
 
+    <!-- Auth gate: a plain dark screen until Firebase says who is signed in, so the login form never flashes -->
+    <div id="auth-gate" style="position:fixed;inset:0;z-index:30000;background:#12100E;display:flex;align-items:center;justify-content:center;">
+        <div style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(217,168,78,.25);border-top-color:#D9A84E;animation:kvGateSpin .8s linear infinite;"></div>
+        <style>@keyframes kvGateSpin{to{transform:rotate(360deg)}}</style>
+    </div>
+    <script>
+        // safety net: if Firebase cannot be reached, show the login screen after 8 seconds instead of a blank dark page
+        setTimeout(function () { var g = document.getElementById('auth-gate'); if (g) g.remove(); }, 8000);
+    </script>
+
     <!-- 🔊 LOUD ALARM SOUND FOR NEW ORDERS -->
     <audio id="order-alarm" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" loop preload="auto"></audio>
 
@@ -884,9 +894,10 @@
 
         if (ADMIN_CONFIG.USE_FIREBASE_AUTH) {
             $('login-email-box').classList.remove('hidden');
-            onAuthStateChanged(auth, (user) => { if (user) enterDashboard(); else showLogin(); });
+            onAuthStateChanged(auth, (user) => { if (user) enterDashboard(); else showLogin(); const g = $('auth-gate'); if (g) requestAnimationFrame(() => g.remove()); });
         } else {
             $('login-pin-box').classList.remove('hidden');
+            const g0 = $('auth-gate'); if (g0) g0.remove();
         }
         $('login-btn').addEventListener('click', doLogin);
         $('unlock-btn').addEventListener('click', doUnlock);
@@ -1737,6 +1748,50 @@
                 el.textContent = label + ' • ' + ago(new Date(num(el.dataset.ts)));
             });
         }, 30000);
+    </script>
+    <script>
+    /* Android hardware Back (Capacitor WebView) and browser Back:
+       a popup closes first, then any tab other than Live Orders returns to Live Orders; on Live Orders Back works as before. */
+    (function () {
+        var order = [], pushed = 0, ignore = 0, dirty = false, ignoreTimer = 0, queued = false;
+        function keys() {
+            var k = [];
+            var act = document.querySelector('.tab-btn.active');
+            if (act && act.getAttribute('data-tab') !== 'orders') k.push('tab');
+            Array.prototype.forEach.call(document.querySelectorAll('.kv-modal-back'), function (el, i) { k.push('modal' + i); });
+            return k;
+        }
+        function closeTop() {
+            var modals = document.querySelectorAll('.kv-modal-back');
+            if (modals.length) {
+                var m = modals[modals.length - 1];
+                m.click();                                   // backdrop tap = Cancel in every popup
+                setTimeout(function () { if (m.isConnected && document.body.contains(m)) m.remove(); }, 60);
+                return;
+            }
+            var t = document.querySelector('[data-tab="orders"]'); if (t) t.click();
+            window.scrollTo(0, 0);
+        }
+        function sync() {
+            if (ignore > 0) { dirty = true; return; }
+            var ks = keys();
+            order = order.filter(function (x) { return ks.indexOf(x) > -1; });
+            ks.forEach(function (x) { if (order.indexOf(x) < 0) order.push(x); });
+            var want = order.length;
+            if (want > pushed) { for (var i = pushed; i < want; i++) history.pushState({ kvAdmin: 1 }, ''); pushed = want; }
+            else if (want < pushed) {
+                var n = pushed - want; pushed = want; ignore++;
+                clearTimeout(ignoreTimer); ignoreTimer = setTimeout(function () { ignore = 0; if (dirty) { dirty = false; sync(); } }, 700);
+                history.go(-n);
+            }
+        }
+        window.addEventListener('popstate', function () {
+            if (ignore > 0) { ignore--; clearTimeout(ignoreTimer); if (ignore === 0 && dirty) { dirty = false; sync(); } return; }
+            if (pushed > 0) { pushed--; closeTop(); sync(); }
+        });
+        function schedule() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; try { sync(); } catch (e) {} }); }
+        new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+    })();
     </script>
 </body>
   </html>

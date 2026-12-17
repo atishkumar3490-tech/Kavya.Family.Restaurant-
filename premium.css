@@ -380,3 +380,8 @@
 .z-brand-3d { font-size: clamp(38px, 12vw, 54px); text-shadow: 0 2px 0 #8a5d17, 0 8px 22px rgba(217,168,78,.35), 0 2px 4px rgba(0,0,0,.9); transform: none; }
 .z-splash { background: #0B0A09; }
 .z-spice-btn { background: #1a1714; border-color: rgba(217,168,78,.2); }
+
+/* SEO text block (visible, small, muted so it does not change the layout) */
+.z-seo-note { padding: 18px 20px 0; text-align: center; }
+.z-seo-note p { color: #6f675c; font-size: 11px; line-height: 1.6; max-width: 520px; margin: 0 auto; }
+.z-seo-note strong { color: #8d8372; font-weight: 700; }

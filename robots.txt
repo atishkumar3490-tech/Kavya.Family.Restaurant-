@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /delivery.html
+
+Sitemap: https://kavyafamilyrestaurant.vercel.app/sitemap.xml
