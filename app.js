@@ -1277,13 +1277,26 @@ window.renderCartSheet = function() {
 window.calculateFinalBill = function() { renderCartSheet(); };
 
 // 📍 LOCATION (saves a Google Maps link for the rider)
+let gpsBusy = false;
 window.requestHighAccuracyGPS = function() {
     if (!Auth.user) { toast("Please login to use your location", "error"); return; }
     if (!("geolocation" in navigator)) { toast("Location is not available on this device", "error"); return; }
+    if (gpsBusy) return;
 
+    gpsBusy = true;
     toast("Finding your location...", "loading");
+    // Whatever happens, the "Finding..." text must never stay on screen.
+    const done = () => { gpsBusy = false; clearTimeout(gpsGuard); };
+    const gpsGuard = setTimeout(() => {
+        if (!gpsBusy) return;
+        gpsBusy = false;
+        if (typeof UI !== 'undefined' && UI.hideToast) UI.hideToast();
+        toast("Could not get your location. Please type your address.", "error");
+    }, 15000);
+
     navigator.geolocation.getCurrentPosition(
         (position) => {
+            done();
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
             const mapLink = `https://www.google.com/maps?q=${lat},${lng}`;
@@ -1300,9 +1313,16 @@ window.requestHighAccuracyGPS = function() {
             const badge = document.getElementById('gps-status-badge');
             if (badge) badge.style.display = 'block';
 
+            if (typeof UI !== 'undefined' && UI.hideToast) UI.hideToast();   // clears "Finding your location..." first
             toast("Delivery location saved");
         },
-        () => { toast("Turn on location for faster delivery", "error"); },
+        (err) => {
+            done();
+            if (typeof UI !== 'undefined' && UI.hideToast) UI.hideToast();
+            toast(err && err.code === 1
+                ? "Turn on location for faster delivery. Allow it in your browser settings, or type your address."
+                : "Could not get your location. Move near a window, or type your address.", "error");
+        },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 };
